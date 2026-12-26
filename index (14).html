@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym-Log">
+<meta name="theme-color" content="#0d0e10">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Gym-Log</title>
+
+<!-- ========== TEIL 1: AUSSEHEN (CSS) ========== -->
+<style>
+  /* Farben an einer Stelle: hier ändern, und die ganze Seite ändert sich */
+  :root {
+    color-scheme: dark;
+    --hintergrund: #0d0e10;
+    --karte: #1d1f22;
+    --karte-oben: #26282c;
+    --feld: #111214;
+    --text: #f4f5f6;
+    --leise: #a4a8ae;
+    --linie: #3a3d42;
+    --akzent: #5fd3a5;
+    --auf-akzent: #08261b;
+    --schein: #1d5a46;
+    --figur: #a3b0aa;
+    --muskel: #f0413c;
+    --wasser: #6fb0f0;
+    --essen: #f2b04b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto;
+    max-width: 480px;
+    padding: calc(20px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+    background: var(--hintergrund);
+    color: var(--text);
+    font: 17px/1.45 system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 16px; font-size: 28px; }
+  h2 { margin: 28px 0 8px; font-size: 18px; }
+  form { background: var(--karte); padding: 16px; border-radius: 14px; }
+  label { display: block; margin-bottom: 14px; color: var(--leise); font-size: 15px; }
+  input, select, button { width: 100%; min-height: 48px; border-radius: 10px; font: inherit; }
+  input, select {
+    margin-top: 4px;
+    padding: 0 12px;
+    border: 1px solid var(--linie);
+    background: var(--hintergrund);
+    color: var(--text);
+  }
+  .zeile { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .zeile input { font-size: 22px; font-weight: 600; }
+  button { border: 0; background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+  :focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+  #meldung { min-height: 24px; margin: 10px 0 0; color: var(--leise); font-size: 15px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    min-height: 48px; border-bottom: 1px solid var(--linie);
+    overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+  }
+  li button { width: auto; min-height: 44px; padding: 0 8px; background: none; color: var(--leise); font-weight: 400; }
+  .leer { color: var(--leise); }
+  li span { flex: 1; }
+  details { margin-top: 12px; padding: 0 16px; background: var(--karte); border-radius: 14px; }
+  summary { min-height: 48px; padding: 11px 0; font-weight: 600; cursor: pointer; }
+  details form { padding: 0; }
+  #planListe li, #uebungsListe li { gap: 4px; }
+  #planListe button, #uebungsListe button { padding: 0 6px; font-size: 15px; }
+  #uebungsListe .bereich { padding-top: 14px; color: var(--akzent); font-weight: 600; }
+  #uebungsListe span { hyphens: auto; }
+  h3 { margin: 16px 0 10px; font-size: 17px; }
+  fieldset { margin: 0 0 14px; padding: 0; border: 0; }
+  legend { padding: 0; color: var(--akzent); font-weight: 600; }
+  .haken { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; color: var(--text); font-size: 17px; }
+  .haken input { flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; accent-color: var(--akzent); }
+  .zweit { margin-top: 8px; background: none; color: var(--akzent); }
+  #planHinweis { margin: 0 0 16px; padding: 12px 14px 4px; border: 1px solid var(--linie); border-radius: 14px; color: var(--leise); font-size: 15px; }
+  #planHinweis p { margin: 0; }
+  #satzStand { margin: -4px 0 14px; font-weight: 600; color: var(--akzent); }
+  #satzStand:empty { display: none; }
+  #planLeer { margin: 0 0 14px; color: var(--leise); font-size: 15px; }
+  #planReihe { margin: 0 0 16px; padding: 0; list-style: none; }
+  #planReihe li { display: block; padding: 10px 0; }
+  #planReihe div { display: flex; align-items: center; gap: 10px; }
+  #planReihe b { flex: 1; }
+  #planReihe button { flex: none; width: 44px; min-height: 44px; padding: 0; background: var(--feld); border: 1px solid var(--linie); color: var(--text); font-size: 20px; }
+  #planReihe label { flex: 1; margin: 6px 0 0; font-size: 14px; }
+  [hidden] { display: none !important; }
+  #figur { display: block; width: 100%; max-height: 270px; }
+  #figur path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  #figur .haut { fill: var(--figur); }
+  #figur .muskel { fill: var(--muskel); }
+  #figur .rand { stroke: var(--karte); stroke-width: 3; }
+  #figur .hals { stroke: var(--figur); stroke-width: 8; }
+  #figur .schuh { stroke: var(--figur); stroke-width: 6; }
+  #figur .geraet { stroke: var(--linie); stroke-width: 5; }
+  #figur .seil { stroke: var(--leise); stroke-width: 1.5; }
+  #figur .griff { stroke: var(--akzent); stroke-width: 4; }
+  #figur .gewicht { stroke: var(--akzent); stroke-width: 6; }
+  #figur .scheibe { fill: none; stroke: var(--akzent); stroke-width: 4; }
+  #figur .gewichtpunkt { fill: var(--akzent); stroke: none; }
+  #figurTipp, #figurMuskeln { margin: 10px 0 0; font-size: 16px; }
+  #figurMuskeln::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; background: var(--muskel); }
+  .karte { margin-top: 12px; padding: 16px; background: var(--karte); border-radius: 14px; }
+  .karte h2 { margin-top: 0; }
+  .dateiknopf { position: relative; margin: 8px 0 0; padding: 12px; color: var(--akzent); font-size: 17px; font-weight: 600; text-align: center; border-radius: 10px; }
+  .dateiknopf input { position: absolute; inset: 0; margin: 0; height: 100%; opacity: 0; cursor: pointer; }
+  .dateiknopf:focus-within { outline: 3px solid var(--akzent); }
+  #backupMeldung { min-height: 24px; margin: 8px 0 0; }
+  dialog { width: min(420px, calc(100% - 32px)); padding: 0; border: 0; border-radius: 14px; background: var(--karte); color: var(--text); }
+  dialog::backdrop { background: rgb(0 0 0 / .55); }
+  dialog h2 { margin-top: 0; }
+  #satzFehler { min-height: 24px; margin: 0 0 8px; }
+  nav {
+    position: fixed; z-index: 1; inset: auto 0 0; display: flex; justify-content: center;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--karte); border-top: 1px solid var(--linie);
+  }
+  nav button { flex: 1; max-width: 160px; background: none; color: var(--leise); font-size: 16px; }
+  nav [aria-current] { color: var(--akzent); box-shadow: inset 0 -3px var(--akzent); border-radius: 0; }
+  #planFormular { padding-bottom: 16px; }
+  #planMeldung, #uebungMeldung { min-height: 24px; margin: 10px 0; color: var(--leise); font-size: 15px; }
+  /* ----- Dunkles Design mit abgerundeten Karten ----- */
+  body { background: radial-gradient(130% 320px at 15% -60px, var(--schein), transparent) no-repeat var(--hintergrund); }
+  body[data-ansicht="home"] { --schein: #34406b; }
+  body[data-ansicht="ernaehrung"] { --schein: #6b4a17; --akzent: #f2b04b; --auf-akzent: #2b1b00; }
+  body[data-ansicht="einstellungen"] { --schein: #3a3d42; }
+  #kopf { display: flex; align-items: center; gap: 12px; min-height: 48px; margin-bottom: 20px; }
+  h1 { flex: 1; margin: 0; font-size: 26px; font-weight: 900; text-transform: uppercase; }
+  main > h2 { margin: 28px 16px 10px; color: var(--leise); font-size: 16px; font-weight: 600; }
+  form, details, .karte, dialog { background: linear-gradient(var(--karte-oben), var(--karte)); border: 1px solid var(--linie); border-radius: 24px; }
+  details form, dialog form { background: none; border: 0; }
+  .karte .leer, .karte p { margin-top: 0; }
+  input, select { background: var(--feld); border-radius: 14px; }
+  button { border-radius: 999px; }
+  button:disabled { opacity: .35; }
+  .rund, #zahnrad, #zurueck { flex: none; width: 48px; height: 48px; padding: 0; background: var(--feld); border: 1px solid var(--linie); color: var(--text); font-size: 24px; line-height: 1; }
+  svg.symbol { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #zahnrad svg, #zurueck svg { display: block; margin: auto; }
+
+  nav { inset: auto 0 calc(12px + env(safe-area-inset-bottom)); width: min(420px, calc(100% - 32px)); margin: auto; padding: 5px; gap: 2px; border: 1px solid var(--linie); border-radius: 999px; background: #141517; box-shadow: 0 8px 28px rgb(0 0 0 / .6); }
+  nav button { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 8px 2px; font-size: 12px; color: var(--leise); }
+  nav [aria-current] { background: #35383d; color: var(--text); box-shadow: none; border-radius: 999px; }
+  body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
+
+  .woche { margin: 0 0 16px; }
+  .wochenkopf { display: flex; align-items: center; color: var(--leise); }
+  .wochenkopf span { flex: 1; }
+  .wochenkopf button { width: 44px; min-height: 44px; background: none; color: var(--text); font-size: 26px; line-height: 1; }
+  .tage { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .tage button { position: relative; display: grid; justify-items: center; gap: 4px; padding: 4px 0 10px; background: none; color: var(--text); font-weight: 400; border-radius: 12px; }
+  .tage small { color: var(--leise); font-size: 14px; }
+  .tage b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; font-weight: 500; }
+  .tage [aria-current] b { background: var(--text); color: var(--hintergrund); font-weight: 700; }
+  .tage .hat::after { content: ""; position: absolute; bottom: 2px; width: 5px; height: 5px; border-radius: 50%; background: var(--akzent); }
+
+  .tage .plan b { box-shadow: 0 0 0 2px var(--akzent); }
+  .tage .verpasst b { box-shadow: 0 0 0 2px var(--linie); }
+  .tage .erledigt b { background: var(--akzent); color: var(--auf-akzent); font-weight: 700; }
+  .tage .erledigt[aria-current] b { box-shadow: 0 0 0 3px var(--text); }
+  .tage [aria-current].plan b { box-shadow: 0 0 0 2px var(--hintergrund), 0 0 0 4px var(--akzent); }
+  .legende { display: flex; gap: 16px; color: var(--leise); font-size: 14px; }
+  .legende span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--akzent); vertical-align: -1px; }
+  .legende .voll::before { background: var(--akzent); }
+  #tagesplan { margin: 0 0 12px; padding: 12px 16px; }
+  #tagesplan b { display: block; font-size: 18px; }
+  #tagesplanKnoepfe .zweit { margin-top: 4px; }
+  #trainingInhalt > h2 { margin: 28px 16px 10px; color: var(--leise); font-size: 16px; font-weight: 600; }
+  #wochentage { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  #wochentage button { min-width: 0; padding: 0; border-radius: 12px; background: var(--feld); border: 1px solid var(--linie); color: var(--leise); }
+  #wochentage [aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips button { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 16px; background: linear-gradient(var(--karte-oben), var(--karte)); border: 1px solid var(--linie); color: var(--text); text-align: left; }
+  .chips svg { flex: none; }
+  .chips small { display: block; color: var(--leise); font-size: 13px; font-weight: 400; }
+  .chips b { display: block; font-size: 16px; }
+  #heuteKarte { background: radial-gradient(90% 120% at 100% 0, #1f5b47, transparent), linear-gradient(var(--karte-oben), var(--karte)); }
+  #heuteKarte h3 { margin: 0; font-size: 21px; }
+  #heuteKarte p { margin: 4px 0 18px; color: var(--leise); }
+  #spruchKarte { padding: 28px 24px; text-align: center; }
+  #spruch { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.35; text-wrap: balance; }
+  #zielKarte { margin-bottom: 12px; }
+  #zielKarte h3 { margin: 0; }
+  #zielKarte p { margin: 4px 0 14px; color: var(--leise); font-size: 15px; }
+  #messung { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--linie); }
+  .paar { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .paar .karte { margin: 0; min-width: 0; }
+  .paar h3 { margin: 0; }
+  .paar small, .karte small { color: var(--leise); font-size: 14px; }
+  .balken { height: 7px; margin: 6px 0; overflow: hidden; border-radius: 9px; background: #3b3e43; }
+  .balken i { display: block; height: 100%; border-radius: 9px; background: var(--akzent); }
+
+  .uebersicht { display: grid; grid-template-columns: 1fr 150px 1fr; align-items: center; text-align: center; }
+  .uebersicht b { display: block; font-size: 20px; }
+  .uebersicht span { color: var(--leise); font-size: 14px; }
+  .ring { position: relative; display: grid; place-items: center; height: 140px; }
+  .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-width: 11; stroke-linecap: round; }
+  .ring b { font-size: 28px; }
+  .makros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; text-align: center; font-size: 14px; }
+  .makros span { color: var(--leise); font-size: 13px; }
+  .mahlzeitkopf { display: flex; align-items: center; gap: 12px; }
+  .mahlzeitkopf h3 { flex: 1; margin: 0; }
+  .mahlzeitkopf span { color: var(--leise); }
+  .mahlzeit li:last-child, details li:last-child { border-bottom: 0; }
+  .wasserzeile { display: flex; align-items: center; justify-content: space-between; text-align: center; }
+  .wasserzeile b { font-size: 32px; }
+  #balkenWasser { background: var(--wasser); }
+  #gewichtKarte { display: flex; align-items: center; gap: 12px; }
+  #gewichtKarte div { flex: 1; }
+  #gewichtKarte b { display: block; font-size: 22px; }
+  #kraftKarte summary b { float: right; color: var(--akzent); }
+  #kraftKarte p { margin: 0 0 12px; }
+  #kraftAchse { margin: 0 0 4px; color: var(--leise); font-size: 14px; font-weight: 400; }
+  #kraftText { color: var(--leise); font-size: 15px; }
+  #wochenGewicht h3 { margin: 0 0 4px; }
+  #wochenTrend { margin: 8px 0 0; }
+  .trendkopf { display: flex; align-items: center; gap: 14px; margin: 12px 0; }
+  .trendpfeil { flex: none; width: 60px; height: 60px; padding: 10px; border-radius: 50%; background: var(--akzent); fill: none; stroke: var(--auf-akzent); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+  .trendkopf b { display: block; font-size: 30px; line-height: 1.15; }
+  .trendkopf small { font-size: 16px; }
+  #wochenDetails { margin-top: 8px; padding: 0; background: none; border: 0; }
+  .kurve { display: block; width: 100%; }
+  .kurve text { fill: var(--leise); font-size: 12px; text-anchor: middle; }
+  .kurve .wert { fill: var(--text); font-size: 13px; font-weight: 700; }
+  .kurve .raster { stroke: var(--linie); }
+  .kurve .flaeche { fill: var(--akzent); opacity: .16; }
+  .kurve polyline { fill: none; stroke: var(--akzent); stroke-width: 3; stroke-linejoin: round; }
+  .kurve circle { fill: var(--akzent); stroke: var(--karte); stroke-width: 2; }
+  #wochenListe li:last-child { border-bottom: 0; }
+  #wochenListe b { min-width: 76px; text-align: right; }
+  #wochenListe em { min-width: 72px; text-align: right; font-style: normal; color: var(--leise); }
+  #letztes, #heute { padding: 0 16px; }
+  #formFehler { min-height: 24px; margin: 0 0 8px; }
+  dialog { max-height: 85dvh; overflow: auto; }
+  #figur .geraet { stroke: #4a4e54; }
+</style>
+</head>
+
+<!-- ========== TEIL 2: INHALT (HTML) ========== -->
+<body>
+  <header id="kopf">
+    <button type="button" id="zurueck" data-ziel="home" aria-label="Zurück" hidden><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="seitentitel"></h1>
+    <button type="button" id="zahnrad" data-ziel="einstellungen" aria-label="Einstellungen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
+  </header>
+
+  <!-- Bereich 1: Home -->
+  <main id="home">
+    <div class="chips">
+      <button type="button" id="chipGewichtKnopf"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 10a5 5 0 0 1 8 0l-3 2h-2z"/></svg><span><small>Gewicht</small><b id="chipGewicht"></b></span></button>
+      <button type="button" id="chipSchritteKnopf"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17V8l4 2 3-2 4 4 5 1.500c1.500.5 2 1.500 2 3.500zM3 14h18"/></svg><span><small>Schritte</small><b id="chipSchritte"></b></span></button>
+      <button type="button" data-ziel="ernaehrung" data-heute><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--essen)"><path d="M12 8c-2-2-7-1.500-7 4 0 4 3 8 5 8 1 0 1-.6 2-.6s1 .6 2 .6c2 0 5-4 5-8 0-5.500-5-6-7-4zM12 8c0-2 1-4 3-5"/></svg><span><small>Gegessen</small><b id="chipKcal"></b></span></button>
+      <button type="button" data-ziel="ernaehrung" data-heute><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true" style="color:var(--wasser)"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg><span><small>Wasser</small><b id="chipWasser"></b></span></button>
+    </div>
+    <h2>Training</h2>
+    <section class="karte" id="heuteKarte">
+      <h3 id="heuteTitel"></h3>
+      <p id="heuteText"></p>
+      <button type="button" id="homeStart" data-ziel="training" data-heute></button>
+    </section>
+    <section class="karte" id="spruchKarte">
+      <p id="spruch"></p>
+    </section>
+  </main>
+
+
+  <!-- Bereich 2: Training -->
+  <main id="training" hidden>
+    <div class="woche" data-art="training"></div>
+    <section class="karte" id="tagesplan">
+      <div><b id="tagesplanText"></b><small id="tagesplanInfo" role="status"></small></div>
+      <div id="tagesplanKnoepfe"></div>
+    </section>
+    <div id="trainingInhalt">
+  <form id="formular">
+    <label>Training
+      <select id="plan"></select>
+    </label>
+    <div id="planHinweis" hidden>
+      <p id="planHinweisText"></p>
+      <button type="button" id="planErstellen" class="zweit">Trainingsplan erstellen</button>
+    </div>
+    <label>Übung
+      <select id="uebung"></select>
+    </label>
+    <p id="satzStand" role="status"></p>
+    <label>Notiz
+      <input id="notiz" autocomplete="off" maxlength="200" placeholder="z. B. Sitz auf Stufe 4">
+    </label>
+    <div class="zeile">
+      <label><span id="gewichtName">Gewicht (kg)</span>
+        <input id="gewicht" inputmode="decimal" autocomplete="off" placeholder="80" required>
+      </label>
+      <label>Wiederholungen
+        <input id="wdh" inputmode="numeric" autocomplete="off" placeholder="8" required>
+      </label>
+    </div>
+    <label class="haken"><input type="checkbox" id="aufwaermen">Aufwärmsatz</label>
+    <button type="submit">Satz speichern</button>
+    <p id="meldung" role="status"></p>
+  </form>
+
+  <details id="kraftKarte">
+    <summary><span id="kraftTitel"></span> <b id="kraftKurz"></b></summary>
+    <div class="trendkopf" id="kraftKopf">
+      <svg class="trendpfeil" id="kraftPfeil" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 39V10M11 23 24 10l13 13"/></svg>
+      <div><b id="kraftZahl"></b><small id="kraftWort"></small></div>
+    </div>
+    <p id="kraftVergleich"></p>
+    <h3 id="kraftAchse"></h3>
+    <svg class="kurve" id="kraftBild" role="img" aria-label="Diagramm: Kraft pro Training"></svg>
+    <p id="kraftText"></p>
+  </details>
+
+  <details id="figurKarte" hidden>
+    <summary id="figurTitel"></summary>
+    <svg id="figur" viewBox="0 0 200 186" role="img"></svg>
+    <p id="figurMuskeln"></p>
+    <p id="figurTipp"></p>
+    <button type="button" id="figurKnopf" class="zweit">Pause</button>
+  </details>
+
+  <h2 id="letztesTitel">Letztes Training</h2>
+  <ul id="letztes"></ul>
+
+  <h2 id="tagTitel">Heute</h2>
+  <ul id="heute"></ul>
+
+  <h2>Cardio</h2>
+  <div class="karte">
+    <ul id="cardioListe"></ul>
+    <button type="button" id="cardioNeu" class="zweit">Cardio hinzufügen</button>
+  </div>
+    </div>
+  </main>
+
+  <!-- Bereich 3: Ernährung -->
+  <main id="ernaehrung" hidden>
+    <div class="woche" data-art="essen"></div>
+    <section class="karte" id="zielKarte">
+      <h3 id="zielName"></h3>
+      <p id="zielInfo"></p>
+      <button type="button" id="zielFragen"></button>
+      <div id="messung">
+        <h3>Dein echter Bedarf</h3>
+        <p id="messungInfo"></p>
+        <button type="button" id="messungNutzen"></button>
+      </div>
+    </section>
+    <section class="karte">
+      <div class="uebersicht">
+        <div><b id="kcalGegessen"></b><span>Gegessen</span></div>
+        <div class="ring">
+          <svg viewBox="0 0 150 140" aria-hidden="true"><path d="M27 112A62 62 0 1 1 123 112" stroke="#3b3e43"/><path id="ringWert" d="M27 112A62 62 0 1 1 123 112" pathLength="100" stroke="var(--akzent)"/></svg>
+          <div><b id="kcalRest"></b><span id="kcalRestText"></span></div>
+        </div>
+        <div><b id="kcalZiel"></b><span>Ziel</span></div>
+      </div>
+      <div class="makros">
+        <div><div id="makro-p"></div><div class="balken"><i id="balken-p"></i></div><span>Proteine</span></div>
+        <div><div id="makro-k"></div><div class="balken"><i id="balken-k"></i></div><span>Kohlenhydrate</span></div>
+        <div><div id="makro-f"></div><div class="balken"><i id="balken-f"></i></div><span>Fette</span></div>
+      </div>
+    </section>
+    <h2>Mahlzeiten</h2>
+    <div id="mahlzeiten"></div>
+    <h2>Wasser</h2>
+    <section class="karte">
+      <div class="wasserzeile">
+        <button type="button" class="rund" id="wasserWeniger" aria-label="250 ml weniger">−</button>
+        <div><b id="wasserWert"></b> ml<br><small id="wasserZiel"></small></div>
+        <button type="button" class="rund" id="wasserMehr" aria-label="250 ml mehr">+</button>
+      </div>
+      <div class="balken"><i id="balkenWasser"></i></div>
+      <small>Ein Tipp sind 250 ml. <span id="wasserKcal"></span></small>
+      <p id="wasserMeldung" role="status"></p>
+    </section>
+    <h2>Körpergewicht</h2>
+    <section class="karte" id="gewichtKarte">
+      <div><b id="gewichtWert"></b><small id="gewichtInfo"></small></div>
+      <button type="button" class="rund" id="gewichtNeu" aria-label="Gewicht eintragen">+</button>
+    </section>
+    <section class="karte" id="wochenGewicht">
+      <h3>Verlauf pro Woche</h3>
+      <div class="trendkopf" id="trendKopf">
+        <svg class="trendpfeil" id="trendPfeil" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 39V10M11 23 24 10l13 13"/></svg>
+        <div><b id="trendZahl"></b><small id="trendWort"></small></div>
+      </div>
+      <svg class="kurve" id="wochenBild" role="img" aria-label="Diagramm: Durchschnittsgewicht pro Woche"></svg>
+      <p id="wochenTrend"></p>
+      <details id="wochenDetails"><summary>Alle Zahlen</summary><ul id="wochenListe"></ul></details>
+    </section>
+  </main>
+
+  <!-- Einstellungen: über das Symbol oben rechts auf Home -->
+  <main id="einstellungen" hidden>
+  <section class="karte">
+    <h2>Trainingstage</h2>
+    <p>Tipp die Tage an, an denen du normalerweise trainierst.</p>
+    <div id="wochentage"></div>
+  </section>
+  <section class="karte">
+    <h2>Ziele</h2>
+    <p>Kalorien, Nährwerte und Wasser von Hand einstellen. Berechnen kannst du sie unter Ernährung.</p>
+    <button type="button" id="zieleAendern">Ziele ändern</button>
+  </section>
+  <details id="planBereich">
+    <summary>Trainingspläne bearbeiten</summary>
+    <ul id="planListe"></ul>
+    <p id="planMeldung" role="status"></p>
+    <form id="planFormular">
+      <h3 id="planTitel">Neuer Plan</h3>
+      <label>Name
+        <input id="planName" autocomplete="off" maxlength="40" placeholder="z. B. Oberkörper" required>
+      </label>
+      <div id="planUebungen"></div>
+      <h3>Reihenfolge und Sätze</h3>
+      <p id="planLeer">Hak oben Übungen an. Hier legst du dann fest, in welcher Reihenfolge und mit wie vielen Sätzen du trainierst.</p>
+      <ol id="planReihe"></ol>
+      <button type="submit">Plan speichern</button>
+      <button type="button" id="planAbbrechen" class="zweit" hidden>Abbrechen</button>
+    </form>
+  </details>
+
+  <details id="uebungBereich">
+    <summary>Übungen bearbeiten</summary>
+    <form id="uebungFormular">
+      <label>Neue Übung
+        <input id="neueUebung" autocomplete="off" maxlength="60" placeholder="z. B. Beinstrecker" required>
+      </label>
+      <label>Bereich
+        <select id="neuerBereich"></select>
+      </label>
+      <button type="submit">Hinzufügen</button>
+    </form>
+    <p id="uebungMeldung" role="status"></p>
+    <ul id="uebungsListe"></ul>
+  </details>
+
+  <section class="karte">
+    <h2>Trainingseinträge löschen</h2>
+    <p>Entfernt alle eingetragenen Sätze, zum Beispiel deine Tests. Übungen, Pläne und Ernährung bleiben.</p>
+    <button type="button" id="saetzeLoeschen">Alle Sätze löschen</button>
+    <p id="loeschMeldung" role="status"></p>
+  </section>
+  <section class="karte" id="backupKarte">
+    <h2>Backup</h2>
+    <p>Speichert alle deine Daten in einer Datei. Damit kannst du auch auf ein anderes Gerät umziehen.</p>
+    <p id="backupDatum" class="leer"></p>
+    <button type="button" id="backupSpeichern">Backup speichern</button>
+    <label class="dateiknopf">Backup laden
+      <input type="file" id="backupDatei" accept=".json,application/json">
+    </label>
+    <p id="backupMeldung" role="status"></p>
+  </section>
+  </main>
+
+  <dialog id="satzDialog" aria-labelledby="satzTitel">
+    <form id="satzFormular">
+      <h2 id="satzTitel"></h2>
+      <div class="zeile">
+        <label>Gewicht (kg)
+          <input id="satzGewicht" inputmode="decimal" autocomplete="off">
+        </label>
+        <label>Wiederholungen
+          <input id="satzWdh" inputmode="numeric" autocomplete="off" required>
+        </label>
+      </div>
+      <label class="haken"><input type="checkbox" id="satzAuf">Aufwärmsatz</label>
+      <p id="satzFehler" role="alert"></p>
+      <button type="submit">Speichern</button>
+      <button type="button" id="satzLoeschen" class="zweit">Satz löschen</button>
+      <button type="button" id="satzAbbrechen" class="zweit">Abbrechen</button>
+    </form>
+  </dialog>
+
+  <dialog id="formDialog" aria-labelledby="formTitel">
+    <form id="formular2" novalidate>
+      <h2 id="formTitel"></h2>
+      <div id="formFelder"></div>
+      <p id="formFehler" role="alert"></p>
+      <button type="submit">Speichern</button>
+      <button type="button" id="formLoeschen" class="zweit">Löschen</button>
+      <button type="button" id="formAbbrechen" class="zweit">Abbrechen</button>
+    </form>
+  </dialog>
+  <datalist id="bekannteLebensmittel"></datalist>
+
+  <nav aria-label="Bereiche">
+    <button type="button" data-ziel="home"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>Home</button>
+    <button type="button" data-ziel="training"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10"/></svg>Training</button>
+    <button type="button" data-ziel="ernaehrung"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8c-2-2-7-1.500-7 4 0 4 3 8 5 8 1 0 1-.6 2-.6s1 .6 2 .6c2 0 5-4 5-8 0-5.500-5-6-7-4zM12 8c0-2 1-4 3-5"/></svg>Ernährung</button>
+  </nav>
+
+<!-- ========== TEIL 3: VERHALTEN (JavaScript) ========== -->
+<script>
+  // Startliste: Sie gilt nur, bis du auf der Seite selbst Übungen änderst.
+  // Links steht der Bereich, rechts die Übungen darin.
+  const EIGENGEWICHT = "Eigengewicht";
+  const UEBUNGEN = {
+    "Brust": ["Bankdrücken", "Schrägbankdrücken", "Brustpresse", "Butterfly"],
+    "Rücken": ["Latzug", "Rudern", "Enges Rudern", "Breites Rudern", "Low Row", "High Row"],
+    "Schultern": ["Schulterdrücken", "Seitheben"],
+    "Beine und Po": ["Kniebeuge", "Beinpresse", "Kreuzheben", "Rumänisches Kreuzheben", "Beinstrecker", "Beinbeuger", "Wadenheben"],
+    "Arme": ["Bizepscurls", "Trizepsdrücken"],
+    "Bauch": ["Kabelcrunch"],
+    [EIGENGEWICHT]: ["Liegestütze", "Klimmzüge", "Dips"]
+  };
+  const BEREICHE = Object.keys(UEBUNGEN);
+  // Macht daraus eine flache Liste: { name: "Bankdrücken", bereich: "Brust" }, ...
+  const startliste = () => BEREICHE.flatMap(bereich => UEBUNGEN[bereich].map(name => ({ name, bereich })));
+
+  // Abkürzung, um ein Element der Seite über seine id zu finden
+  const el = id => document.getElementById(id);
+
+  // --- Speicher: Alle Sätze liegen als Liste im Browser ---
+  const SCHLUESSEL = "gymlog-saetze";
+  let speicherLesbar = true;
+  let saetze = laden();
+
+  function laden() {
+    try {
+      const liste = JSON.parse(localStorage.getItem(SCHLUESSEL) || "[]");
+      if (!Array.isArray(liste)) throw new Error("Unerwartetes Format");
+      return liste;
+    } catch {
+      speicherLesbar = false; // vorhandene Daten nicht überschreiben
+      return [];
+    }
+  }
+
+  function sichern(neueListe) {
+    if (!speicherLesbar) return false;
+    try {
+      localStorage.setItem(SCHLUESSEL, JSON.stringify(neueListe));
+      saetze = neueListe;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // --- Hilfsfunktionen ---
+  // Heutiges Datum als "2026-12-26" (in deiner Zeitzone)
+  function heuteAlsText() {
+    const d = new Date();
+    const zwei = zahl => String(zahl).padStart(2, "0");
+    return `${d.getFullYear()}-${zwei(d.getMonth() + 1)}-${zwei(d.getDate())}`;
+  }
+  const datumSchoen = text => text.split("-").reverse().join(".");
+  // Ohne Gewicht (z. B. Liegestütze) zeigen wir nur die Wiederholungen
+  const satzText = s => s.gewicht ? `${s.gewicht.toLocaleString("de-DE")} kg × ${s.wdh}` : `${s.wdh} Wdh.`;
+
+  const satzLang = s => satzText(s) + (s.auf ? " (Aufwärmen)" : "");
+
+  function zeile(text, klasse) {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.textContent = text;
+    if (klasse) span.className = klasse;
+    li.append(span);
+    return li;
+  }
+
+  const istEigengewicht = name => uebungen.some(u => u.name === name && u.bereich === EIGENGEWICHT);
+
+  let gewaehlterTag = heuteAlsText(); // der Tag, den du oben in der Woche ausgewählt hast
+
+  // --- Werte vom letzten Mal in die Felder schreiben ---
+  // Satz 1 bekommt die Werte von Satz 1 des letzten Trainings, Satz 2 die von Satz 2 usw.
+  function werteUebernehmen() {
+    const heute = gewaehlterTag;
+    const alle = saetze.filter(s => s.uebung === el("uebung").value);
+    const heutige = alle.filter(s => s.datum === heute);
+    const letztesDatum = alle.map(s => s.datum).filter(d => d < heute).sort().pop();
+    const letzte = alle.filter(s => s.datum === letztesDatum);
+    // Kein passender Satz mehr? Dann den letzten Satz von heute nehmen.
+    const vorlage = letzte[heutige.length] || heutige.at(-1);
+    el("gewicht").value = vorlage && vorlage.gewicht ? String(vorlage.gewicht).replace(".", ",") : "";
+    el("wdh").value = vorlage ? vorlage.wdh : "";
+    const plan = aktiverPlan();
+    el("aufwaermen").checked = !!plan && planUebungen(plan).includes(el("uebung").value) && heutige.length < vorgabe(plan, el("uebung").value).auf;
+  }
+
+  // --- Anzeige: Baut beide Listen neu auf ---
+  function anzeigen() {
+    const heute = gewaehlterTag;
+    const uebung = el("uebung").value;
+
+    // Wo stehst du im Plan?
+    const plan = aktiverPlan(), nr = gemacht(uebung);
+    if (plan && planUebungen(plan).includes(uebung)) {
+      const v = vorgabe(plan, uebung), danach = naechsteUebung(plan, uebung);
+      el("satzStand").textContent = planUebungen(plan).every(n => fertig(plan, n)) ? "Alle Übungen geschafft. Stark!"
+        : (nr >= v.saetze ? `Alle ${v.saetze} Sätze geschafft.` : `Satz ${nr + 1} von ${v.saetze}${nr < v.auf ? ", Aufwärmsatz" : ""}.`) + (danach ? ` Danach: ${danach}` : " Das ist deine letzte Übung.");
+    } else el("satzStand").textContent = "";
+    for (const o of el("uebung").options) o.textContent = plan && planUebungen(plan).includes(o.value) && fertig(plan, o.value) ? `${o.value} ✓` : o.value;
+
+    // Beim Eigengewicht ist das Gewicht freiwillig
+    const eigen = istEigengewicht(uebung);
+    el("gewichtName").textContent = eigen ? "Zusatz (kg)" : "Gewicht (kg)";
+    el("gewicht").placeholder = eigen ? "ohne" : "80";
+    el("gewicht").required = !eigen;
+    figurWaehlen();
+    kraftAnzeigen();
+    if (el("notiz") !== document.activeElement) el("notiz").value = notizen[uebung] || "";
+
+    // Letztes Training: neuestes Datum vor heute für die gewählte Übung
+    const frueher = saetze.filter(s => s.uebung === uebung && s.datum < heute);
+    const letztesDatum = frueher.map(s => s.datum).sort().pop();
+    el("letztesTitel").textContent = letztesDatum
+      ? `Letztes Training am ${datumSchoen(letztesDatum)}`
+      : "Letztes Training";
+    el("letztes").replaceChildren(...(letztesDatum
+      ? frueher.filter(s => s.datum === letztesDatum).map(s => zeile(satzLang(s)))
+      : [zeile(`Noch kein früheres Training mit ${uebung}.`, "leer")]));
+
+    el("tagTitel").textContent = heute === heuteAlsText() ? "Heute" : `Sätze am ${datumSchoen(heute)}`;
+    el("cardioListe").replaceChildren(...tagDaten(heute).cardio.map(c => aktionsZeile(cardioText(c), c.art, () => cardioEingeben(c))));
+
+    // Heute: alle Sätze, der neueste oben
+    const heutige = saetze.filter(s => s.datum === heute).reverse();
+    el("heute").replaceChildren(...(heutige.length
+      ? heutige.map(satzZeile)
+      : [zeile("Noch kein Satz gespeichert.", "leer")]));
+  }
+
+  // --- Übungen verwalten ---
+  const UEBUNGEN_SCHLUESSEL = "gymlog-uebungen-2";
+  let uebungen = uebungenLaden();
+
+  // Neue Übungen der Startliste einmalig in eine schon geänderte Liste übernehmen
+  const VERSION_SCHLUESSEL = "gymlog-listen-version";
+  const LISTEN_VERSION = "5";
+  const NEU_IN_VERSION = ["Low Row", "High Row"];
+  function neueErgaenzen() {
+    try {
+      if (localStorage.getItem(VERSION_SCHLUESSEL) === LISTEN_VERSION) return;
+      const fehlend = startliste().filter(u => NEU_IN_VERSION.includes(u.name) && !gibtEs(u.name));
+      if (fehlend.length && !uebungenSichern([...uebungen, ...fehlend])) return;
+      localStorage.setItem(VERSION_SCHLUESSEL, LISTEN_VERSION);
+    } catch { /* Speicher nicht verfügbar: Startliste reicht */ }
+  }
+
+  // "Upper Row" war ein Hörfehler und heißt jetzt "Low Row", auch in Sätzen und Plänen
+  function upperRowErsetzen() {
+    const alt = "Upper Row", neu = "Low Row";
+    const tausch = name => name === alt ? neu : name;
+    if (uebungen.some(u => u.name === alt || u.figur === alt)) {
+      const liste = gibtEs(neu) ? uebungen.filter(u => u.name !== alt)
+        : uebungen.map(u => ({ ...u, name: tausch(u.name) }));
+      uebungenSichern(liste.map(u => u.figur === alt ? { ...u, figur: neu } : u));
+    }
+    if (saetze.some(s => s.uebung === alt)) sichern(saetze.map(s => ({ ...s, uebung: tausch(s.uebung) })));
+    if (plaene.some(p => p.uebungen.includes(alt))) plaeneSichern(plaene.map(p => ({ ...p, uebungen: [...new Set(p.uebungen.map(tausch))] })));
+  }
+
+  function uebungenLaden() {
+    try {
+      const liste = JSON.parse(localStorage.getItem(UEBUNGEN_SCHLUESSEL));
+      return Array.isArray(liste) && liste.length ? liste : startliste();
+    } catch {
+      return startliste();
+    }
+  }
+
+  function uebungenSichern(neueListe) {
+    try {
+      localStorage.setItem(UEBUNGEN_SCHLUESSEL, JSON.stringify(neueListe));
+      uebungen = neueListe;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Gibt es den Namen schon? Groß- und Kleinschreibung ist egal.
+  const gibtEs = (name, ausser) =>
+    uebungen.some(u => u.name !== ausser && u.name.toLowerCase() === name.toLowerCase());
+
+  // --- Trainingspläne ---
+  const PLAENE_SCHLUESSEL = "gymlog-plaene-3";
+  const PLANWAHL_SCHLUESSEL = "gymlog-planwahl";
+  let plaene = []; // wird ganz unten beim Start geladen
+  let planEntwurf = []; // Übungen im Formular: { name, saetze, auf }
+  let bearbeiteterPlan = null; // Name des Plans, den du gerade änderst
+
+  function plaeneLaden() {
+    try {
+      const liste = JSON.parse(localStorage.getItem(PLAENE_SCHLUESSEL));
+      // Die früher vorgegebenen Pläne fallen weg, solange sie leer sind
+      return Array.isArray(liste) ? liste.filter(p => p.uebungen.length || !["Upper", "Lower", "Ganzkörper"].includes(p.name)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  // Wie viele Sätze sind bei einer Übung geplant, und wie viele davon zum Aufwärmen?
+  const STANDARD = { saetze: 3, auf: 1 };
+  const vorgabe = (plan, name) => (plan.vorgaben && plan.vorgaben[name]) || STANDARD;
+  const planUebungen = plan => plan.uebungen.filter(name => uebungen.some(u => u.name === name));
+  const gemacht = name => saetze.filter(s => s.datum === gewaehlterTag && s.uebung === name).length;
+  const fertig = (plan, name) => gemacht(name) >= vorgabe(plan, name).saetze;
+
+  // Nächste offene Übung im Plan, zuerst nach der aktuellen gesucht, dann von vorn
+  function naechsteUebung(plan, name) {
+    const liste = planUebungen(plan), i = liste.indexOf(name);
+    return [...liste.slice(i + 1), ...liste.slice(0, i + 1)].find(n => n !== name && !fertig(plan, n));
+  }
+  // Beim Start des Plans oder an einem anderen Tag: zur ersten offenen Übung
+  function offeneUebungWaehlen() {
+    const plan = aktiverPlan(), offen = plan && planUebungen(plan).find(n => !fertig(plan, n));
+    if (offen) el("uebung").value = offen;
+  }
+
+  function plaeneSichern(neueListe) {
+    try {
+      localStorage.setItem(PLAENE_SCHLUESSEL, JSON.stringify(neueListe));
+      plaene = neueListe;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Der oben ausgewählte Plan, oder undefined bei "Alle Übungen"
+  const aktiverPlan = () => plaene.find(p => p.name === el("plan").value);
+
+  function planwahlAnzeigen(auswahl = el("plan").value) {
+    el("plan").replaceChildren(new Option("Alle Übungen", ""), ...plaene.map(p => new Option(p.name)));
+    el("plan").value = plaene.some(p => p.name === auswahl) ? auswahl : "";
+  }
+
+  function planwahlMerken() {
+    try { localStorage.setItem(PLANWAHL_SCHLUESSEL, el("plan").value); } catch { /* nur Komfort */ }
+  }
+
+  function planListeAnzeigen() {
+    el("planListe").replaceChildren(...plaene.map(plan => {
+      const anzahl = plan.uebungen.filter(name => uebungen.some(u => u.name === name)).length;
+      const li = zeile(`${plan.name} (${anzahl})`);
+      for (const [text, aktion] of [["Ändern", planOeffnen], ["Löschen", planLoeschen]]) {
+        const knopf = document.createElement("button");
+        knopf.type = "button";
+        knopf.textContent = text;
+        knopf.setAttribute("aria-label", `Plan ${plan.name} ${text.toLowerCase()}`);
+        knopf.onclick = () => aktion(plan);
+        li.append(knopf);
+      }
+      return li;
+    }));
+  }
+
+  // Füllt das Plan-Formular: leer für einen neuen Plan, sonst mit den Werten des Plans
+  function planFormularZeigen(plan) {
+    bearbeiteterPlan = plan ? plan.name : null;
+    el("planTitel").textContent = plan ? `${plan.name} ändern` : "Neuer Plan";
+    el("planName").value = plan ? plan.name : "";
+    el("planAbbrechen").hidden = !plan;
+    planEntwurf = plan ? planUebungen(plan).map(name => ({ name, ...vorgabe(plan, name) })) : [];
+    hakenAnzeigen();
+  }
+
+  // Liste mit Pfeilen für die Reihenfolge und Feldern für die Sätze
+  function reiheAnzeigen() {
+    el("planLeer").hidden = planEntwurf.length > 0;
+    el("planReihe").replaceChildren(...planEntwurf.map((x, i) => {
+      const li = document.createElement("li"), kopf = document.createElement("div"), felder = document.createElement("div"), titel = document.createElement("b");
+      titel.textContent = `${i + 1}. ${x.name}`;
+      const pfeil = (zeichen, wort, n) => {
+        const k = document.createElement("button");
+        k.type = "button"; k.textContent = zeichen; k.disabled = !planEntwurf[i + n];
+        k.setAttribute("aria-label", `${x.name} nach ${wort}`);
+        k.onclick = () => { [planEntwurf[i], planEntwurf[i + n]] = [planEntwurf[i + n], planEntwurf[i]]; reiheAnzeigen(); };
+        return k;
+      };
+      const wahl = (name, von, bis, wert, setzen) => {
+        const label = document.createElement("label"), feld = document.createElement("select");
+        for (let n = von; n <= bis; n++) feld.append(new Option(n));
+        feld.value = wert;
+        feld.onchange = () => { setzen(Number(feld.value)); reiheAnzeigen(); };
+        label.append(name, feld);
+        return label;
+      };
+      kopf.append(titel, pfeil("↑", "oben", -1), pfeil("↓", "unten", 1));
+      felder.append(wahl("Sätze insgesamt", 1, 10, x.saetze, n => { x.saetze = n; x.auf = Math.min(x.auf, n); }), wahl("davon Aufwärmen", 0, Math.min(5, x.saetze), x.auf, n => { x.auf = n; }));
+      li.append(kopf, felder);
+      return li;
+    }));
+  }
+
+  function hakenAnzeigen() {
+    planEntwurf = planEntwurf.filter(x => uebungen.some(u => u.name === x.name));
+    const angehakt = planEntwurf.map(x => x.name);
+    reiheAnzeigen();
+    el("planUebungen").replaceChildren(...BEREICHE.flatMap(bereich => {
+      const namen = uebungen.filter(u => u.bereich === bereich).map(u => u.name);
+      if (!namen.length) return [];
+      const gruppe = document.createElement("fieldset");
+      const titel = document.createElement("legend");
+      titel.textContent = bereich;
+      gruppe.append(titel, ...namen.map(name => {
+        const label = document.createElement("label");
+        label.className = "haken";
+        const haken = document.createElement("input");
+        haken.type = "checkbox";
+        haken.value = name;
+        haken.checked = angehakt.includes(name);
+        haken.onchange = () => {
+          planEntwurf = haken.checked ? [...planEntwurf, { name, ...STANDARD }] : planEntwurf.filter(x => x.name !== name);
+          reiheAnzeigen();
+        };
+        label.append(haken, name);
+        return label;
+      }));
+      return [gruppe];
+    }));
+  }
+  function planOeffnen(plan) {
+    planFormularZeigen(plan);
+    el("planMeldung").textContent = "";
+    el("planTitel").scrollIntoView({ block: "start" });
+  }
+
+  function planLoeschen(plan) {
+    if (!confirm(`Plan ${plan.name} löschen? Übungen und Sätze bleiben erhalten.`)) return;
+    const ok = plaeneSichern(plaene.filter(p => p.name !== plan.name));
+    el("planMeldung").textContent = ok ? `Plan ${plan.name} gelöscht.` : "Löschen hat nicht geklappt.";
+    if (ok && bearbeiteterPlan === plan.name) planFormularZeigen();
+    planwahlAnzeigen();
+    planwahlMerken();
+    uebungenAnzeigen();
+  }
+
+  el("planAbbrechen").addEventListener("click", () => planFormularZeigen());
+
+  el("planFormular").addEventListener("submit", ereignis => {
+    ereignis.preventDefault();
+    const melden = text => { el("planMeldung").textContent = text; el("planMeldung").scrollIntoView({ block: "center" }); };
+    const name = el("planName").value.trim();
+    if (!name) return melden("Bitte einen Namen eingeben.");
+    if (plaene.some(p => p.name !== bearbeiteterPlan && p.name.toLowerCase() === name.toLowerCase())) {
+      return melden(`Einen Plan ${name} gibt es schon.`);
+    }
+    if (!planEntwurf.length) return melden("Bitte mindestens eine Übung anhaken.");
+    const neu = { name, uebungen: planEntwurf.map(x => x.name), vorgaben: Object.fromEntries(planEntwurf.map(x => [x.name, { saetze: x.saetze, auf: x.auf }])) };
+    const alt = bearbeiteterPlan;
+    const liste = alt ? plaene.map(p => p.name === alt ? neu : p) : [...plaene, neu];
+    if (!plaeneSichern(liste)) return melden("Speichern hat nicht geklappt.");
+    // Ein neuer Plan wird gleich ausgewählt
+    planwahlAnzeigen(!alt || el("plan").value === alt ? name : undefined);
+    planwahlMerken();
+    planFormularZeigen();
+    uebungenAnzeigen();
+    offeneUebungWaehlen();
+    werteUebernehmen();
+    anzeigen();
+    melden(`Plan ${name} gespeichert.`);
+  });
+
+  function uebungMelden(text) { el("uebungMeldung").textContent = text; }
+
+  function umbenennen(alt) {
+    const neu = (prompt("Neuer Name:", alt) || "").trim();
+    if (!neu || neu === alt) return;
+    if (gibtEs(neu, alt)) return uebungMelden(`${neu} gibt es schon.`);
+    const vorher = uebungen;
+    if (!uebungenSichern(uebungen.map(u => u.name === alt ? { ...u, name: neu, figur: u.figur || alt } : u))) return uebungMelden("Umbenennen hat nicht geklappt.");
+    // Auch die gespeicherten Sätze bekommen den neuen Namen
+    if (!sichern(saetze.map(s => s.uebung === alt ? { ...s, uebung: neu } : s))) {
+      uebungenSichern(vorher);
+      return uebungMelden("Umbenennen hat nicht geklappt.");
+    }
+    plaeneSichern(plaene.map(p => ({ ...p, uebungen: p.uebungen.map(u => u === alt ? neu : u),
+      ...(p.vorgaben && { vorgaben: Object.fromEntries(Object.entries(p.vorgaben).map(([u, w]) => [u === alt ? neu : u, w])) }) })));
+    planEntwurf.forEach(x => { if (x.name === alt) x.name = neu; });
+    if (notizen[alt]) {
+      const { [alt]: text, ...rest } = notizen;
+      notizenSichern({ ...rest, [neu]: text });
+    }
+    uebungMelden(`${alt} heißt jetzt ${neu}.`);
+    uebungenAnzeigen(el("uebung").value === alt ? neu : undefined);
+  }
+
+  function loeschen(name) {
+    if (uebungen.length === 1) return uebungMelden("Mindestens eine Übung muss bleiben.");
+    if (!confirm(`${name} aus der Auswahl löschen? Deine gespeicherten Sätze bleiben erhalten.`)) return;
+    uebungMelden(uebungenSichern(uebungen.filter(u => u.name !== name)) ? `${name} gelöscht.` : "Löschen hat nicht geklappt.");
+    uebungenAnzeigen();
+  }
+
+  // Baut Auswahlfeld und Bearbeitungsliste neu auf
+  function uebungenAnzeigen(auswahl = el("uebung").value) {
+    const vorher = el("uebung").value;
+    const gruppieren = liste => BEREICHE
+      .map(bereich => [bereich, liste.filter(u => u.bereich === bereich).map(u => u.name)])
+      .filter(([, namen]) => namen.length);
+    const gruppen = gruppieren(uebungen);
+
+    // Oben nur die Übungen des gewählten Plans zeigen
+    const plan = aktiverPlan();
+    const imPlan = plan ? planUebungen(plan).map(name => ({ name })) : [];
+    const sichtbar = imPlan.length ? imPlan : uebungen;
+    el("planHinweis").hidden = !(plan ? !imPlan.length : !plaene.length);
+    el("planHinweisText").textContent = plan ? "Dieser Plan ist noch leer, deshalb siehst du alle Übungen."
+      : "Bau dir dein eigenes Training. Dann führt dich die Seite Satz für Satz durch deine Übungen.";
+
+    el("uebung").replaceChildren(...(imPlan.length ? imPlan.map(u => new Option(u.name, u.name)) : gruppieren(sichtbar).map(([bereich, namen]) => {
+      const gruppe = document.createElement("optgroup");
+      gruppe.label = bereich;
+      gruppe.append(...namen.map(name => new Option(name, name)));
+      return gruppe;
+    })));
+    if (sichtbar.some(u => u.name === auswahl)) el("uebung").value = auswahl;
+
+    el("uebungsListe").replaceChildren(...gruppen.flatMap(([bereich, namen]) => {
+      const titel = zeile(bereich, "bereich");
+      return [titel, ...namen.map(name => {
+        const li = zeile(name);
+        for (const [text, aktion] of [["Ändern", umbenennen], ["Löschen", loeschen]]) {
+          const knopf = document.createElement("button");
+          knopf.type = "button";
+          knopf.textContent = text;
+          knopf.setAttribute("aria-label", `${name} ${text.toLowerCase()}`);
+          knopf.onclick = () => aktion(name);
+          li.append(knopf);
+        }
+        return li;
+      })];
+    }));
+    planListeAnzeigen();
+    hakenAnzeigen();
+    if (el("uebung").value !== vorher) werteUebernehmen();
+    anzeigen();
+  }
+
+  el("uebungFormular").addEventListener("submit", ereignis => {
+    ereignis.preventDefault();
+    const name = el("neueUebung").value.trim();
+    if (!name) return uebungMelden("Bitte einen Namen eingeben.");
+    if (gibtEs(name)) return uebungMelden(`${name} gibt es schon.`);
+    if (!uebungenSichern([...uebungen, { name, bereich: el("neuerBereich").value }])) return uebungMelden("Speichern hat nicht geklappt.");
+    el("neueUebung").value = "";
+    const plan = aktiverPlan(); // Ist ein Plan ausgewählt, kommt die Übung dort mit rein
+    if (plan) plaeneSichern(plaene.map(p => p === plan ? { ...p, uebungen: [...p.uebungen, name] } : p));
+    uebungMelden(plan ? `${name} hinzugefügt, auch im Plan ${plan.name}.` : `${name} hinzugefügt und ausgewählt.`);
+    uebungenAnzeigen(name);
+  });
+
+  // --- Das Männchen ---
+  // Jede Übung hat zwei Haltungen: v = Start, n = Ende. Dazwischen rechnet die Seite flüssig um.
+  // Seitenansicht: h = Hüfte, t = Neigung des Oberkörpers, a = Hand, f = Fuß (Punkte im Bild)
+  //   aw / bw = Winkel von Ober-/Unterarm bzw. Ober-/Unterschenkel (0 = nach unten, 90 = nach vorn)
+  // Vorderansicht (front): s = Schulterhöhe, h = Hüfthöhe, a = Hand (Abstand zur Mitte, Höhe)
+  const SITZ = "M55 130H98M66 130V181M58 125L52 72";
+  const FIGUREN = {
+    "Bankdrücken": { v: { h: [105,117], t: -90, a: [57,66], f: [140,176] }, n: { a: [70,108] }, scheibe: 20, fest: "M38 128H112M48 128V181M104 128V181", tipp: "Schulterblätter nach hinten unten ziehen, Füße fest am Boden. Stange kontrolliert zur Brust senken." },
+    "Schrägbankdrücken": { v: { h: [103,132], t: -52, a: [74,51], f: [142,176] }, n: { a: [74,99] }, scheibe: 18, fest: "M118 143H94L46 105M62 119V181M106 143V181M74 12V181M56 12H92", tipp: "An der Multipresse: Bank so stellen, dass die Stange zum oberen Brustbereich kommt. Rücken bleibt am Polster." },
+    "Brustpresse": { v: { h: [78,122], t: -5, a: [92,86], f: [120,176] }, n: { a: [124,82] }, griff: 1, hebel: [100,20], fest: SITZ + "M52 72V20H100", tipp: "An der Maschine: Griffe auf Brusthöhe einstellen. Rücken am Polster lassen und die Ellbogen vorne nicht hart durchdrücken." },
+    "Butterfly": { front: 1, v: { s: 85, h: 134, e: [41,90], a: [63,84] }, n: { e: [27,96], a: [5,88] }, sitz: 1, griff: 1, pec: 1, tipp: "An der Butterfly-Maschine: Ellbogen leicht gebeugt halten und die Griffe vor der Brust zusammenführen. Langsam wieder öffnen." },
+    "Latzug": { front: 1, v: { s: 90, h: 138, a: [42,45] }, n: { a: [42,83] }, sitz: 1, stange: 1, seil: 5, tipp: "Stange zur oberen Brust ziehen, die Ellbogen wandern nach unten. Nicht mit dem Oberkörper schwingen." },
+    "Rudern": { v: { h: [78,122], t: 4, a: [130,82], f: [120,176] }, n: { a: [91,94] }, griff: 1, hebel: [135,164], fest: "M58 131H98M70 131V181M99 76V106M99 98H112V181", tipp: "An der Maschine: Brust am Polster lassen, Griffe zum Körper ziehen und die Schulterblätter zusammenziehen." },
+    "Enges Rudern": { v: { h: [66,140], t: 6, a: [121,102], f: [131,152] }, n: { t: -3, a: [82,117] }, griff: 1, seil: [195,112], fest: "M46 151H98M56 151V181M88 151V181M140 134V170", tipp: "Enger Griff: zum Bauch ziehen, Ellbogen eng am Körper vorbeiführen und Schulterblätter zusammenziehen." },
+    "Breites Rudern": { v: { h: [66,140], t: 6, a: [121,96], f: [131,152] }, n: { t: -3, a: [80,99] }, el: [[96,97],[56,96]], griff: 1, seil: [195,100], fest: "M46 151H98M56 151V181M88 151V181M140 134V170", tipp: "Breiter Griff: zur Brust ziehen, die Ellbogen gehen nach außen. Aufrecht bleiben." },
+    "Low Row": { v: { h: [78,122], t: 4, a: [121,104], f: [120,176] }, n: { a: [83,113] }, griff: 1, hebel: [115,168], fest: "M58 131H98M70 131V181M99 72V98M99 88H112V181", tipp: "An der Maschine: Griffe tief zum Bauch ziehen, Ellbogen nah am Körper nach hinten führen. Schultern tief lassen." },
+    "High Row": { v: { h: [78,126], t: 0, a: [112,40], f: [120,176] }, n: { t: -5, a: [90,88] }, griff: 1, hebel: [153,88], fest: "M58 135H98M70 135V181M153 88V181", tipp: "An der Maschine: von schräg oben zur Brust ziehen, die Ellbogen gehen nach unten hinten. Schultern tief lassen." },
+    "Schulterdrücken": { front: 1, v: { s: 88, h: 136, a: [35,78] }, n: { a: [23,38] }, sitz: 1, hantel: 1, tipp: "Bauch anspannen und nach oben drücken, ohne ins Hohlkreuz zu fallen. Bis auf Schulterhöhe senken." },
+    "Seitheben": { front: 1, v: { s: 54, h: 104, aw: [8,12] }, n: { aw: [84,78] }, hantel: 1, tipp: "Arme leicht gebeugt nur bis Schulterhöhe heben. Ohne Schwung und mit wenig Gewicht." },
+    "Kniebeuge": { v: { h: [95,100.2], t: 5, r: [5,3], f: [95,176] }, n: { h: [73,140], t: 40 }, scheibe: 20, nacken: 1, tipp: "Hüfte nach hinten unten schieben, Rücken gerade. Knie zeigen in Richtung der Zehen, Fersen bleiben am Boden." },
+    "Beinpresse": { v: { h: [66,147], t: -48, a: [63,150], f: [120,96] }, n: { f: [95,119] }, schlitten: 1, fest: "M78 158H56L16 119M62 158V181M30 134V181", tipp: "Knie beim Drücken nicht ganz durchstrecken. Nur so tief gehen, dass der Po am Polster bleibt." },
+    "Kreuzheben": { v: { h: [70,119], t: 60, a: [110,146], f: [98,176] }, n: { h: [97,100.2], t: 0, a: [103,101] }, scheibe: 32, tipp: "Rücken gerade, Stange dicht am Körper. Aus den Beinen drücken und oben die Hüfte strecken." },
+    "Rumänisches Kreuzheben": { v: { h: [97,100.2], t: 0, a: [103,101], f: [98,176] }, n: { h: [71,109], t: 70, a: [109,141] }, scheibe: 20, tipp: "Knie nur leicht gebeugt, Hüfte weit nach hinten schieben. Rücken bleibt die ganze Zeit gerade." },
+    "Beinstrecker": { v: { h: [78,122], t: -8, a: [74,121], bw: [88,-8] }, n: { bw: [88,82] }, rolle: 1, fest: SITZ, tipp: "Knie auf Höhe der Drehachse einstellen. Beine strecken und langsam wieder senken." },
+    "Beinbeuger": { v: { h: [78,122], t: -8, a: [74,121], bw: [88,78] }, n: { bw: [88,-22] }, rolle: -1, fest: SITZ, tipp: "Hier im Sitzen: Fersen nach unten hinten ziehen und langsam zurücklassen. Po bleibt am Sitz." },
+    "Wadenheben": { v: { h: [97,94.2], t: 0, aw: [6,8], f: [97,170] }, n: { h: [102,82.2], f: [102,158] }, zeh: [110,169], hantel: 1, fest: "M100 173H128V181H100Z", tipp: "Fersen so hoch wie möglich heben, oben kurz halten. Dann langsam unter die Stufe senken." },
+    "Bizepscurls": { v: { h: [72,122], t: 8, aw: [45,58], f: [114,176] }, n: { aw: [45,168] }, griff: 1, fest: "M52 131H90M66 131V181M82 87L104 109M98 103V181", tipp: "An der Maschine: Oberarme bleiben auf dem Polster, Ellbogen auf Höhe der Drehachse. Unten nicht ruckartig durchstrecken." },
+    "Trizepsdrücken": { v: { h: [90,102], t: 8, aw: [0,118], f: [92,176] }, n: { aw: [0,8] }, griff: 1, seil: [126,10], fest: "M152 181V8H126", tipp: "Am Kabelturm: Ellbogen am Körper fixieren und nach unten drücken, bis die Arme gestreckt sind." },
+    "Kabelcrunch": { v: { h: [78,138], t: 12, r: [13,-10], bw: [4,-90] }, n: { t: 72, r: [12,8], rund: 12 }, zeh: [31,179], griff: 1, seil: [142,10], fest: "M168 181V8H142", tipp: "Am Kabelturm: Hände neben dem Kopf lassen und den Oberkörper einrollen. Die Bewegung kommt aus dem Bauch, nicht aus den Armen." },
+    "Liegestütze": { v: { h: [91.3,142.8], t: 69, a: [140,175], f: [20,170] }, n: { h: [95.6,162], t: 85 }, zeh: [25,179], tipp: "Körper bleibt eine gerade Linie. Brust bis kurz über den Boden senken, die Hüfte hängt nicht durch." },
+    "Klimmzüge": { front: 1, v: { s: 70, h: 119, a: [40,25] }, n: { s: 33, h: 82 }, haengt: 1, reck: 1, tipp: "Aus gestreckten Armen hochziehen, bis das Kinn über der Stange ist. Langsam ablassen, nicht schwingen." },
+    "Dips": { v: { h: [88,98], t: 10, a: [98,100], bw: [5,-75] }, n: { h: [79,126], t: 22, bw: [5,-98] }, fest: "M60 103H150M66 103V181M144 103V181", tipp: "Leicht vorlehnen und senken, bis die Oberarme etwa waagerecht sind. Schultern nicht hochziehen." }
+  };
+
+  // Welche Muskeln leuchten rot?
+  const MUSKELNAMEN = { brust: "Brust", schulter: "Schultern", trizeps: "Trizeps", bizeps: "Bizeps", ruecken: "Rücken", unten: "unterer Rücken", bauch: "Bauch", po: "Po", vorn: "Oberschenkel vorn", hinten: "Oberschenkel hinten", wade: "Waden" };
+  const DRUECKEN = ["brust", "schulter", "trizeps"], ZIEHEN = ["ruecken", "bizeps"];
+  const MUSKELN = {
+    "Bankdrücken": DRUECKEN, "Schrägbankdrücken": DRUECKEN, "Brustpresse": DRUECKEN, "Liegestütze": DRUECKEN, "Dips": DRUECKEN,
+    "Butterfly": ["brust"], "Schulterdrücken": ["schulter", "trizeps"], "Seitheben": ["schulter"],
+    "Latzug": ZIEHEN, "Rudern": ZIEHEN, "Enges Rudern": ZIEHEN, "Breites Rudern": ZIEHEN, "Low Row": ZIEHEN, "High Row": ZIEHEN, "Klimmzüge": ZIEHEN,
+    "Kniebeuge": ["vorn", "po"], "Beinpresse": ["vorn", "po"], "Kreuzheben": ["po", "hinten", "unten"], "Rumänisches Kreuzheben": ["hinten", "po"],
+    "Beinstrecker": ["vorn"], "Beinbeuger": ["hinten"], "Wadenheben": ["wade"],
+    "Bizepscurls": ["bizeps"], "Trizepsdrücken": ["trizeps"], "Kabelcrunch": ["bauch"]
+  };
+
+  // Körperformen: [Stelle auf dem Knochen von 0 bis 1, Dicke vorn, Dicke hinten]
+  const KOERPER = {
+    rumpf: [[-.1, 3, 4], [.02, 7, 7.5], [.2, 10, 9], [.38, 9.5, 8.5], [.65, 7, 6.5], [.88, 7, 7.5], [1.06, 6, 8]],
+    front: [[-.12, 4, 4], [-.04, 10, 10], [.06, 17, 17], [.22, 17, 17], [.45, 13, 13], [.7, 10.5, 10.5], [.95, 12, 12], [1.1, 10, 10]],
+    oberarm: [[-.12, 3, 3], [.1, 5.6, 5.8], [.45, 5.2, 5.2], [.8, 3.8, 3.8], [1.04, 3, 3]],
+    unterarm: [[-.06, 2.8, 2.8], [.25, 4.4, 4], [.7, 3, 2.8], [1, 2.3, 2.3]],
+    schenkel: [[-.1, 5, 7], [.08, 8, 9.5], [.35, 8.6, 8.4], [.7, 6.4, 6], [1.03, 4.4, 4.2]],
+    wade: [[-.05, 4, 4], [.12, 4.4, 5.4], [.33, 4, 6.8], [.65, 3.2, 4], [1.02, 2.6, 2.8]]
+  };
+  const ZONEN = {
+    brust: ["rumpf", [[.05, 6.5, -2], [.2, 10, 0], [.34, 9.7, -1], [.43, 8.6, -5]]],
+    bauch: ["rumpf", [[.46, 8.4, -3], [.65, 7, -1], [.85, 7, -1], [.98, 6.2, -3]]],
+    ruecken: ["rumpf", [[.04, -3, 7], [.2, 1, 9], [.4, 0, 8.4], [.62, -4, 6.5]]],
+    unten: ["rumpf", [[.6, -3, 6.6], [.78, 0, 7], [.95, -3, 7.6]]],
+    po: ["rumpf", [[.86, -2, 7.4], [1, 2, 10], [1.14, 1, 9.5], [1.24, -3, 6]]],
+    vorn: ["schenkel", [[.06, 7.8, -2], [.35, 8.6, 0], [.7, 6.4, -1], [.92, 4.9, -3]]],
+    hinten: ["schenkel", [[.12, -3, 9.2], [.35, 0, 8.4], [.7, -1, 6], [.92, -3, 4.6]]],
+    wade: ["wade", [[.04, -2, 4.8], [.3, 0, 6.7], [.55, -1, 5], [.72, -2.5, 3.6]]],
+    bizeps: ["oberarm", [[.18, 5.5, -2], [.48, 5.6, .5], [.9, 3.4, -1]]],
+    trizeps: ["oberarm", [[.12, -2, 5.8], [.45, .5, 5.4], [.88, -1, 3.5]]]
+  };
+
+  const L = { rumpf: 50, arm: 26, bein: 38 }; // Längen der Körperteile
+  const mische = (a, b, u) => b === undefined ? a : Array.isArray(a) ? a.map((x, i) => x + (b[i] - x) * u) : a + (b - a) * u;
+  const richtung = (p, winkel, laenge) => [p[0] + Math.sin(winkel * Math.PI / 180) * laenge, p[1] + Math.cos(winkel * Math.PI / 180) * laenge];
+  const punkte = (...liste) => "M" + liste.map(p => p.map(x => x.toFixed(1)).join(" ")).join("L");
+
+  // Berechnet Ellbogen oder Knie, damit beide Knochen immer gleich lang bleiben
+  function gelenk(a, b, l, seite) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.hypot(dx, dy));
+    const ab = Math.sqrt(Math.max(0, l * l - d * d / 4)) * seite;
+    return [(a[0] + b[0]) / 2 - dy / d * ab, (a[1] + b[1]) / 2 + dx / d * ab];
+  }
+
+  // Legt eine weiche Körperform um den Knochen von a nach b
+  function form(a, b, liste, rund = 0) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.max(1, Math.hypot(dx, dy));
+    const punkt = (f, q) => {
+      q -= rund * Math.sin(Math.PI * Math.min(1, Math.max(0, f)));
+      return [a[0] + dx * f + dy / d * q, a[1] + dy * f - dx / d * q];
+    };
+    const p = [...liste.map(([f, v]) => punkt(f, v)), ...[...liste].reverse().map(([f, , h]) => punkt(f, -h))];
+    const n = p.length, t = q => q.map(x => x.toFixed(1)).join(" ");
+    return `M${t(p[0])}` + p.map((p1, i) => {
+      const p0 = p[(i + n - 1) % n], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+      return `C${t(p1.map((x, j) => x + (p2[j] - p0[j]) / 6))} ${t(p2.map((x, j) => x - (p3[j] - p1[j]) / 6))} ${t(p2)}`;
+    }).join("") + "Z";
+  }
+
+  // Zeichnet das Männchen: u = 0 ist der Start, u = 1 das Ende der Bewegung
+  function figurZeichnen(f, u, muskeln = []) {
+    const p = {};
+    for (const k in { ...f.v, ...f.n }) p[k] = mische(f.v[k] ?? (k === "rund" ? 0 : f.n[k]), f.n[k], u);
+    let hinten = "", koerper = "", vorn = "";
+    const linie = (d, k) => `<path class="${k}" d="${d}"/>`;
+    const kreis = (c, r, k) => `<circle class="${k}" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="${r}"/>`;
+    const rot = m => muskeln.includes(m);
+    // Körperteil mit den passenden roten Muskeln darauf
+    const teil = (name, a, b, rund) => linie(form(a, b, KOERPER[name], rund), "haut")
+      + Object.keys(ZONEN).filter(m => ZONEN[m][0] === name && rot(m)).map(m => linie(form(a, b, ZONEN[m][1], rund), "muskel")).join("");
+    const arm = (s, e, a, oben) => linie(form(s, e, KOERPER.oberarm) + form(e, a, KOERPER.unterarm), "rand")
+      + kreis(e, 3.2, "haut") + linie(form(e, a, KOERPER.unterarm), "haut") + oben + kreis(a, 3.4, "haut")
+      + (rot("schulter") ? kreis(richtung(s, Math.atan2(e[0] - s[0], e[1] - s[1]) * 180 / Math.PI, 1.5), 6.3, "muskel") : "");
+
+    if (f.fest) hinten += linie(f.fest, "geraet");
+    if (f.front) {
+      const m = (q, s) => [100 + q[0] * s, q[1]];
+      if (f.sitz) hinten += linie(`M76 ${p.h + 9}H124M100 ${p.h + 9}V181`, "geraet");
+      if (f.reck) hinten += linie("M30 25H170M30 25V181M170 25V181", "geraet");
+      const o = [100, p.s], unten = [100, p.h], haende = [];
+      let beine = "", arme = "";
+      let rumpf = linie(punkte(o, [100, p.s - 14]), "hals") + linie(form(o, unten, KOERPER.front), "haut");
+      if (rot("ruecken")) rumpf += linie(form(o, unten, [[-.06, 4, 4], [.06, 9, 9], [.2, 5, 5]]), "muskel");
+      for (const s of [-1, 1]) {
+        const seite = liste => liste.map(([q, aussen, innen]) => s > 0 ? [q, aussen, innen] : [q, innen, aussen]);
+        const schulter = [16, p.s + 2];
+        let e, a;
+        if (p.aw) { e = richtung(schulter, p.aw[0], L.arm); a = richtung(e, p.aw[1], L.arm); }
+        else { a = p.a; e = p.e || gelenk(schulter, a, L.arm, 1); }
+        const knie = f.sitz ? [17, p.h + 8] : [11, p.h + 38], fuss = f.sitz ? [17, 174] : [12, p.h + (f.haengt ? 58 : 72)];
+        beine += linie(form(m([7.5, p.h], s), m(knie, s), KOERPER.schenkel.map(([q, w]) => [q, w * .85, w * .85])), "haut") + kreis(m(knie, s), f.sitz ? 7 : 4.6, "haut")
+          + linie(form(m(knie, s), m(fuss, s), KOERPER.wade.map(([q, , w]) => [q, w * .8, w * .8])), "haut") + linie(punkte(m(fuss, s), m([fuss[0] + 2, fuss[1] + 3], s)), "schuh");
+        if (rot("brust")) rumpf += linie(form(o, unten, seite([[.07, 12, -1], [.2, 15, -1], [.32, 12.5, -1], [.39, 7, -2]])), "muskel");
+        if (rot("ruecken")) rumpf += linie(form(o, unten, seite([[.2, 13, -3], [.28, 16, -1.5], [.46, 12.6, -1.5], [.68, 7, -2]])), "muskel");
+        const S = m(schulter, s), E = m(e, s), hand = m(a, s);
+        const oben = linie(form(S, E, KOERPER.oberarm), "haut")
+          + (rot("bizeps") || rot("trizeps") ? linie(form(S, E, [[.2, 3.6, 3.6], [.5, 4.2, 4.2], [.85, 2.4, 2.4]]), "muskel") : "");
+        arme += arm(S, E, hand, oben);
+        haende.push(hand);
+        if (f.hantel) vorn += linie(`M${hand[0] - 9} ${hand[1]}h18`, "griff") + linie(`M${hand[0] - 10} ${hand[1] - 5}v10m20 -10v10`, "gewicht");
+        if (f.griff) vorn += linie(`M${hand[0]} ${hand[1] - 9}v18`, "griff");
+        if (f.pec) hinten += linie(`M100 46H${hand[0]}V${hand[1]}M100 46V${p.h}`, "geraet");
+      }
+      if (f.stange) vorn += linie(`M${haende[0][0] - 10} ${haende[0][1]}H${haende[1][0] + 10}`, "griff");
+      if (f.seil) hinten += linie(`M100 ${f.seil}V${haende[0][1]}`, "seil");
+      koerper = beine + rumpf + arme + kreis([100, p.s - 18], 9.5, "haut");
+    } else {
+      const auf = 180 - p.t; // Richtung von der Hüfte zur Schulter
+      const s = richtung(p.h, auf, L.rumpf);
+      let e, a, k, fuss;
+      if (p.aw) { e = richtung(s, p.aw[0], L.arm); a = richtung(e, p.aw[1], L.arm); }
+      else {
+        a = p.r ? [s[0] + p.r[0], s[1] + p.r[1]] : p.a;
+        e = f.el ? mische(f.el[0], f.el[1], u) : gelenk(s, a, L.arm, 1);
+      }
+      if (p.bw) { k = richtung(p.h, p.bw[0], L.bein); fuss = richtung(k, p.bw[1], L.bein); }
+      else { fuss = p.f; k = gelenk(p.h, fuss, L.bein, -1); }
+      const schienbein = Math.atan2(fuss[0] - k[0], fuss[1] - k[1]) * 180 / Math.PI;
+      let zeh = f.zeh || (p.f ? [fuss[0] + 13, fuss[1] + 2] : richtung(fuss, schienbein + 80, 12));
+      if (f.schlitten) {
+        zeh = [fuss[0] - 7, fuss[1] - 9];
+        vorn += linie(`M${fuss[0] - 11} ${fuss[1] - 21}L${fuss[0] + 21} ${fuss[1] + 14}`, "gewicht");
+      }
+      if (f.seil) hinten += linie(punkte(f.seil, a), "seil");
+      if (f.hebel) hinten += linie(punkte(f.hebel, a), "geraet");
+      const rund = (p.rund || 0) * .8, kopf = richtung(s, auf - (p.rund || 0) * 2, 18);
+      koerper += linie(punkte(s, kopf), "hals") + kreis(kopf, 9.5, "haut")
+        + kreis(p.h, 8, "haut") + teil("schenkel", p.h, k) + kreis(k, 4.4, "haut") + teil("wade", k, fuss) + linie(punkte(fuss, zeh), "schuh")
+        + teil("rumpf", s, p.h, rund);
+      const stange = f.nacken ? [s[0] - 3, s[1] - 1] : a;
+      if (f.scheibe) hinten += kreis(stange, f.scheibe, "scheibe");
+      koerper += arm(s, e, a, teil("oberarm", s, e));
+      if (f.scheibe) vorn += kreis(stange, 4, "gewichtpunkt");
+      if (f.hantel) vorn += kreis(a, 8, "gewichtpunkt");
+      if (f.griff) vorn += kreis(a, 5, "gewichtpunkt");
+      if (f.rolle) vorn += kreis(richtung(fuss, schienbein + 90 * f.rolle, 11), 6, "gewichtpunkt");
+    }
+    el("figur").innerHTML = linie("M10 181H190", "geraet") + hinten + koerper + vorn;
+  }
+
+  // Animation: läuft in einer Schleife, bis du auf Pause tippst
+  let figurLaeuft = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let figurZeit = 0, figurVorher = null, figurAktuell = null;
+
+  let figurMuskeln = [];
+
+  function figurWaehlen() {
+    const u = uebungen.find(x => x.name === el("uebung").value);
+    const schluessel = u && [u.figur, u.name].find(n => FIGUREN[n]);
+    el("figurKarte").hidden = !schluessel;
+    if (!schluessel) { figurAktuell = null; return; }
+    const neu = FIGUREN[schluessel];
+    figurMuskeln = MUSKELN[schluessel];
+    el("figurTitel").textContent = `So geht ${u.name}`;
+    el("figur").setAttribute("aria-label", `Animation: Männchen macht ${u.name} vor`);
+    el("figurMuskeln").textContent = "Trainiert: " + figurMuskeln.map(m => MUSKELNAMEN[m]).join(", ");
+    el("figurTipp").textContent = neu.tipp;
+    if (neu !== figurAktuell) { figurAktuell = neu; figurZeit = 0; figurZeichnen(neu, 0, figurMuskeln); }
+  }
+
+  // Merkt sich, ob du das Männchen eingeklappt hast
+  const FIGUR_SCHLUESSEL = "gymlog-figur-zu";
+  let figurZu = false;
+  try { figurZu = localStorage.getItem(FIGUR_SCHLUESSEL) === "1"; } catch { /* nur Komfort */ }
+  el("figurKarte").open = !figurZu;
+  el("figurKarte").addEventListener("toggle", () => {
+    try { localStorage.setItem(FIGUR_SCHLUESSEL, el("figurKarte").open ? "0" : "1"); } catch { /* nur Komfort */ }
+  });
+
+  function figurSchritt(jetzt) {
+    if (figurLaeuft && figurAktuell && ansicht === "training" && el("figurKarte").open && figurVorher !== null) {
+      figurZeit += Math.min(jetzt - figurVorher, 100);
+      figurZeichnen(figurAktuell, (1 - Math.cos(figurZeit / 3400 * 2 * Math.PI)) / 2, figurMuskeln); // 3,4 Sekunden pro Wiederholung
+    }
+    figurVorher = jetzt;
+    requestAnimationFrame(figurSchritt);
+  }
+
+  function figurKnopfText() { el("figurKnopf").textContent = figurLaeuft ? "Pause" : "Abspielen"; }
+  el("figurKnopf").addEventListener("click", () => { figurLaeuft = !figurLaeuft; figurKnopfText(); });
+  figurKnopfText();
+  requestAnimationFrame(figurSchritt);
+
+  // Prüft Gewicht und Wiederholungen, beim Eigengewicht darf das Gewicht leer sein
+  function eingabePruefen(gewichtEingabe, wdhEingabe, ohneGewichtOk) {
+    const gewichtText = gewichtEingabe.trim().replace(",", ".") || (ohneGewichtOk ? "0" : "");
+    const wdhText = wdhEingabe.trim();
+    const gewicht = Number(gewichtText), wdh = Number(wdhText);
+    if (!/^\d+(\.\d+)?$/.test(gewichtText) || gewicht > 1000) return { fehler: "Bitte ein Gewicht von 0 bis 1000 kg eingeben, z. B. 82,5." };
+    if (!/^\d+$/.test(wdhText) || wdh < 1 || wdh > 1000) return { fehler: "Bitte die Wiederholungen als ganze Zahl ab 1 eingeben." };
+    return { gewicht, wdh };
+  }
+
+  // --- Tage: Essen, Wasser, Gewicht, Schritte und Cardio ---
+  // Aufbau: { "2026-12-26": { wasser, schritte, gewicht, essen: [...], cardio: [...] } }
+  const TAGE_SCHLUESSEL = "gymlog-tage", ZIELE_SCHLUESSEL = "gymlog-ziele-2";
+  const STARTZIELE = { kcal: 0, p: 0, k: 0, f: 0, wasser: 0 };
+  const MAHLZEITEN = ["Frühstück", "Mittagessen", "Abendessen", "Snacks"];
+  const GLAS = 250;
+  const objektLaden = schluessel => {
+    try {
+      const x = JSON.parse(localStorage.getItem(schluessel));
+      return x && typeof x === "object" && !Array.isArray(x) ? x : {};
+    } catch {
+      return {};
+    }
+  };
+  let tage = objektLaden(TAGE_SCHLUESSEL);
+  let ziele = { ...STARTZIELE, ...objektLaden(ZIELE_SCHLUESSEL) };
+  const tagDaten = datum => ({ essen: [], cardio: [], ...tage[datum] });
+
+  function tagSichern(datum, aenderung) {
+    const neu = { ...tage, [datum]: { ...tage[datum], ...aenderung } };
+    try {
+      localStorage.setItem(TAGE_SCHLUESSEL, JSON.stringify(neu));
+      tage = neu;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const zahl = (x, stellen = 0) => x.toLocaleString("de-DE", { maximumFractionDigits: stellen });
+  const alsText = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const plusTage = (datum, n) => { const d = new Date(datum + "T12:00"); d.setDate(d.getDate() + n); return alsText(d); };
+  const montag = datum => plusTage(datum, -((new Date(datum + "T12:00").getDay() + 6) % 7));
+  const summe = (liste, feld) => liste.reduce((a, x) => a + (x[feld] || 0), 0);
+
+  // --- Eingabefenster für alles außer Sätzen ---
+  // felder: { id, name, wert, art: "zahl" | "ganz" | "text" | "auswahl", min, max, leer }
+  let formFertig = null, formFelder = [];
+  function formOeffnen({ titel, felder, fertig, loeschen }) {
+    formFelder = felder; formFertig = fertig;
+    el("formTitel").textContent = titel;
+    el("formFehler").textContent = "";
+    el("formFelder").replaceChildren(...felder.map(f => {
+      const label = document.createElement("label");
+      label.append(f.name);
+      const feld = document.createElement(f.art === "auswahl" ? "select" : "input");
+      feld.id = "feld-" + f.id;
+      if (f.art === "auswahl") feld.append(...f.optionen.map(o => new Option(o)));
+      else {
+        feld.autocomplete = "off";
+        feld.inputMode = { zahl: "decimal", ganz: "numeric" }[f.art] || "text";
+        if (f.art === "text") feld.maxLength = 80;
+        if (f.liste) feld.setAttribute("list", f.liste);
+        if (f.leer) feld.placeholder = "freiwillig";
+      }
+      if (f.wert !== undefined && f.wert !== null) feld.value = typeof f.wert === "number" ? String(f.wert).replace(".", ",") : f.wert;
+      if (f.eingabe) feld.addEventListener("input", f.eingabe);
+      label.append(feld);
+      return label;
+    }));
+    el("formLoeschen").hidden = !loeschen;
+    el("formLoeschen").onclick = () => formSchliessen(loeschen());
+    el("formDialog").showModal();
+  }
+  function formSchliessen(ok) {
+    if (typeof ok === "string") { el("formFehler").textContent = ok; return; }
+    if (!ok) { el("formFehler").textContent = "Speichern hat nicht geklappt."; return; }
+    el("formDialog").close();
+    allesAnzeigen();
+  }
+  el("formAbbrechen").addEventListener("click", () => el("formDialog").close());
+  el("formular2").addEventListener("submit", ereignis => {
+    ereignis.preventDefault();
+    const werte = {};
+    for (const f of formFelder) {
+      const text = el("feld-" + f.id).value.trim();
+      if (!text && f.leer) { werte[f.id] = 0; continue; }
+      if (f.art === "text" || f.art === "auswahl") {
+        if (!text) { el("formFehler").textContent = `Bitte ${f.name} ausfüllen.`; return; }
+        werte[f.id] = text;
+        continue;
+      }
+      const n = Number(text.replace(",", "."));
+      const muster = f.art === "ganz" ? /^\d+$/ : /^\d+([.,]\d+)?$/;
+      if (!muster.test(text) || n < f.min || n > f.max) {
+        el("formFehler").textContent = `${f.name}: bitte eine ${f.art === "ganz" ? "ganze " : ""}Zahl von ${zahl(f.min)} bis ${zahl(f.max)} eingeben.`;
+        return;
+      }
+      werte[f.id] = n;
+    }
+    formSchliessen(formFertig(werte));
+  });
+
+  function gewichtEingeben(datum) {
+    const alt = tagDaten(datum).gewicht;
+    formOeffnen({
+      titel: `Gewicht am ${datumSchoen(datum)}`,
+      felder: [{ id: "gewicht", name: "Körpergewicht (kg)", art: "zahl", min: 20, max: 400, wert: alt }],
+      fertig: w => tagSichern(datum, w),
+      loeschen: alt ? () => tagSichern(datum, { gewicht: undefined }) : null
+    });
+  }
+  function schritteEingeben(datum) {
+    formOeffnen({
+      titel: `Schritte am ${datumSchoen(datum)}`,
+      felder: [{ id: "schritte", name: "Schritte", art: "ganz", min: 0, max: 200000, wert: tagDaten(datum).schritte }],
+      fertig: w => tagSichern(datum, w)
+    });
+  }
+  function zieleEingeben() {
+    const feld = (id, name, min, max) => ({ id, name, art: "ganz", min, max, wert: ziele[id] });
+    formOeffnen({
+      titel: "Deine Ziele",
+      felder: [feld("kcal", "Kalorien pro Tag", 0, 10000), feld("p", "Proteine (g)", 0, 1000), feld("k", "Kohlenhydrate (g)", 0, 1500),
+        feld("f", "Fette (g)", 0, 500), feld("wasser", "Wasser pro Tag (ml)", 0, 8000)],
+      fertig: w => {
+        if (w.kcal > 0 && w.kcal < 1200) return "So wenig Kalorien bitte nur mit ärztlicher Begleitung. Trag mindestens 1.200 ein oder 0 für kein Ziel.";
+        try { localStorage.setItem(ZIELE_SCHLUESSEL, JSON.stringify(w)); ziele = w; return true; } catch { return false; }
+      }
+    });
+  }
+  el("zieleAendern").addEventListener("click", zieleEingeben);
+
+  // Lebensmittel: Tippst du etwas ein, das du schon mal hattest, füllt die Seite die Werte aus
+  function essenEingeben(mahlzeit, alt) {
+    const datum = gewaehlterTag, bekannte = new Map();
+    for (const d of Object.keys(tage).sort()) for (const e of tagDaten(d).essen) bekannte.set(e.name.toLowerCase(), e);
+    el("bekannteLebensmittel").replaceChildren(...[...bekannte.values()].map(e => new Option("", e.name)));
+    const wert = (id, name, max, leer) => ({ id, name, art: "zahl", min: 0, max, leer, wert: alt ? alt[id] : undefined });
+    formOeffnen({
+      titel: alt ? alt.name : mahlzeit,
+      felder: [{ id: "name", name: "Lebensmittel", art: "text", wert: alt && alt.name, liste: "bekannteLebensmittel", eingabe: ereignis => {
+        const e = !alt && bekannte.get(ereignis.target.value.trim().toLowerCase());
+        if (e) for (const id of ["kcal", "p", "k", "f"]) el("feld-" + id).value = String(e[id]).replace(".", ",");
+      } }, wert("kcal", "Kalorien (kcal)", 10000), wert("p", "Proteine (g)", 1000, true), wert("k", "Kohlenhydrate (g)", 1000, true), wert("f", "Fette (g)", 1000, true)],
+      fertig: w => {
+        const neu = { mahlzeit, ...w }, liste = tagDaten(datum).essen;
+        return tagSichern(datum, { essen: alt ? liste.map(e => e === alt ? neu : e) : [...liste, neu] });
+      },
+      loeschen: alt ? () => tagSichern(datum, { essen: tagDaten(datum).essen.filter(e => e !== alt) }) : null
+    });
+  }
+
+  function cardioEingeben(alt) {
+    const datum = gewaehlterTag;
+    formOeffnen({
+      titel: alt ? "Cardio ändern" : "Cardio hinzufügen",
+      felder: [{ id: "art", name: "Aktivität", art: "auswahl", optionen: ["Laufen", "Radfahren", "Schwimmen", "Gehen", "Rudergerät", "Crosstrainer", "Anderes"], wert: alt && alt.art },
+        { id: "min", name: "Dauer (Minuten)", art: "ganz", min: 1, max: 1440, wert: alt && alt.min },
+        { id: "km", name: "Strecke (km)", art: "zahl", min: 0, max: 1000, leer: true, wert: alt && alt.km || undefined }],
+      fertig: w => {
+        const liste = tagDaten(datum).cardio;
+        return tagSichern(datum, { cardio: alt ? liste.map(c => c === alt ? w : c) : [...liste, w] });
+      },
+      loeschen: alt ? () => tagSichern(datum, { cardio: tagDaten(datum).cardio.filter(c => c !== alt) }) : null
+    });
+  }
+  el("cardioNeu").addEventListener("click", () => cardioEingeben());
+  const cardioText = c => `${c.art}: ${c.min} min${c.km ? `, ${zahl(c.km, 2)} km` : ""}`;
+
+  function aktionsZeile(text, name, aktion) {
+    const li = zeile(text), knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.textContent = "Ändern";
+    knopf.setAttribute("aria-label", `${name} ändern`);
+    knopf.onclick = aktion;
+    li.append(knopf);
+    return li;
+  }
+
+  // --- Trainingstage ---
+  // tage: 0 = Montag bis 6 = Sonntag. verschoben: { "alter Tag": "neuer Tag" }, leer = fällt aus,
+  // "+Tag" steht für ein zusätzliches Training.
+  const WOCHE_SCHLUESSEL = "gymlog-trainingstage";
+  const WOCHENTAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+  const wochePruefen = w => !!w && Array.isArray(w.tage) && w.tage.every(n => Number.isInteger(n) && n >= 0 && n <= 6)
+    && !!w.verschoben && typeof w.verschoben === "object" && Object.values(w.verschoben).every(d => typeof d === "string");
+  let woche = objektLaden(WOCHE_SCHLUESSEL);
+
+  function wocheSichern(neu) {
+    try {
+      localStorage.setItem(WOCHE_SCHLUESSEL, JSON.stringify(neu));
+      woche = neu;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  // "seit" = erster Tag mit Kalender, davor gilt nichts als verpasst
+  if (!wochePruefen(woche)) {
+    woche = { tage: [0, 2, 4], verschoben: {}, seit: heuteAlsText() };
+    wocheSichern(woche);
+  }
+  const wochentag = datum => (new Date(datum + "T12:00").getDay() + 6) % 7;
+  const herkunft = datum => Object.keys(woche.verschoben).find(k => woche.verschoben[k] === datum); // von welchem Tag kommt das Training?
+  const istTrainingstag = datum => herkunft(datum) !== undefined || woche.tage.includes(wochentag(datum)) && !(datum in woche.verschoben) && datum >= (woche.seit || "");
+  const trainiertAm = datum => saetze.some(s => s.datum === datum) || tagDaten(datum).cardio.length > 0;
+  const tagName = datum => `${WOCHENTAGE[wochentag(datum)]}, ${datumSchoen(datum).slice(0, 6)}`;
+  const naechstesTraining = ab => Array.from({ length: 28 }, (_, i) => plusTage(ab, i)).find(istTrainingstag);
+
+  // Training vom Tag "von" auf den Tag "nach" legen, nach = "" heißt: fällt aus
+  function trainingVerlegen(von, nach) {
+    const neu = { ...woche.verschoben }, quelle = herkunft(von) ?? von;
+    if (quelle.startsWith("+") && !nach || quelle === nach) delete neu[quelle]; else neu[quelle] = nach;
+    return wocheSichern({ ...woche, verschoben: neu });
+  }
+
+  function verschiebenFragen(datum) {
+    const heute = heuteAlsText(), AUSFALL = "Fällt aus";
+    const ziele = Array.from({ length: 14 }, (_, i) => plusTage(datum > heute ? montag(datum) : heute, i)).filter(d => d >= heute && d !== datum && !istTrainingstag(d));
+    formOeffnen({
+      titel: `Training am ${tagName(datum)}`,
+      felder: [{ id: "neu", name: "Verschieben auf", art: "auswahl", optionen: [...ziele.map(tagName), AUSFALL] }],
+      fertig: w => trainingVerlegen(datum, w.neu === AUSFALL ? "" : ziele[ziele.map(tagName).indexOf(w.neu)])
+    });
+  }
+
+  // Zeile unter dem Kalender: Was ist an diesem Tag geplant?
+  function tagesplanAnzeigen() {
+    const d = gewaehlterTag, heute = heuteAlsText(), geplant = istTrainingstag(d), erledigt = trainiertAm(d);
+    const text = el("tagesplanText"), info = el("tagesplanInfo"), knoepfe = [];
+    const knopf = (name, aktion) => {
+      const k = document.createElement("button");
+      k.type = "button"; k.className = "zweit"; k.textContent = name;
+      k.onclick = aktion;
+      knoepfe.push(k);
+    };
+    const speichern = ok => { allesAnzeigen(); if (!ok) info.textContent = "Speichern hat nicht geklappt."; };
+    const nach = woche.verschoben[d], von = herkunft(d);
+    info.textContent = "";
+    if (erledigt) text.textContent = "Training erledigt ✓";
+    else if (geplant) {
+      text.textContent = d < heute ? "Training verpasst" : "Trainingstag";
+      if (von) info.textContent = von.startsWith("+") ? "Zusätzliches Training" : `Verschoben von ${tagName(von)}`;
+      knopf(d < heute ? "Nachholen oder streichen" : "Verschieben oder streichen", () => verschiebenFragen(d));
+    } else {
+      text.textContent = nach === undefined || !woche.tage.includes(wochentag(d)) ? "Ruhetag" : nach ? `Training verschoben auf ${tagName(nach)}` : "Training fällt aus";
+      const naechstes = naechstesTraining(d > heute ? d : heute);
+      if (naechstes && d >= heute) info.textContent = `Nächstes Training: ${tagName(naechstes)}`;
+      if (nach !== undefined && woche.tage.includes(wochentag(d))) knopf("Rückgängig machen", () => {
+        const { [d]: weg, ...rest } = woche.verschoben;
+        speichern(wocheSichern({ ...woche, verschoben: rest }));
+      });
+      else if (d >= heute) knopf("Hier zusätzlich trainieren", () => speichern(wocheSichern({ ...woche, verschoben: { ...woche.verschoben, ["+" + d]: d } })));
+    }
+    el("tagesplanKnoepfe").replaceChildren(...knoepfe);
+    el("trainingInhalt").hidden = d > heute; // in der Zukunft kannst du planen, aber nichts eintragen
+  }
+
+  function wochentageAnzeigen() {
+    el("wochentage").replaceChildren(...WOCHENTAGE.map((name, i) => {
+      const k = document.createElement("button");
+      k.type = "button"; k.textContent = name.slice(0, 2);
+      k.setAttribute("aria-label", name);
+      k.setAttribute("aria-pressed", woche.tage.includes(i));
+      k.onclick = () => {
+        const tageNeu = woche.tage.includes(i) ? woche.tage.filter(n => n !== i) : [...woche.tage, i].sort();
+        if (wocheSichern({ ...woche, tage: tageNeu })) allesAnzeigen();
+      };
+      return k;
+    }));
+  }
+
+  // --- Wochenleiste oben bei Training und Ernährung ---
+  function tagWaehlen(datum) {
+    // In der Ernährung geht nur bis heute, beim Training kannst du vorausplanen
+    const heute = heuteAlsText();
+    gewaehlterTag = datum > heute && ansicht !== "training" ? heute : datum;
+    el("meldung").textContent = "";
+    offeneUebungWaehlen();
+    werteUebernehmen();
+    allesAnzeigen();
+  }
+
+  function wochenAnzeigen() {
+    const heute = heuteAlsText(), start = montag(gewaehlterTag);
+    document.querySelectorAll(".woche").forEach(box => {
+      const essen = box.dataset.art === "essen", hat = essen ? d => tagDaten(d).essen.length > 0 : trainiertAm;
+      const kopf = document.createElement("div");
+      kopf.className = "wochenkopf";
+      const titel = document.createElement("span");
+      titel.textContent = new Date(gewaehlterTag + "T12:00").toLocaleDateString("de-DE", { day: "numeric", month: "long", year: "numeric" });
+      const pfeil = (zeichen, name, n, aus) => {
+        const k = document.createElement("button");
+        k.type = "button"; k.textContent = zeichen; k.disabled = aus;
+        k.setAttribute("aria-label", name);
+        k.onclick = () => tagWaehlen(plusTage(gewaehlterTag, n));
+        return k;
+      };
+      kopf.append(titel, pfeil("‹", "Vorige Woche", -7, false), pfeil("›", "Nächste Woche", 7, plusTage(start, 7) > (essen ? heute : plusTage(heute, 28))));
+      const reihe = document.createElement("div");
+      reihe.className = "tage";
+      reihe.append(...["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((kurz, i) => {
+        const datum = plusTage(start, i), k = document.createElement("button");
+        k.type = "button"; k.disabled = essen && datum > heute;
+        const geplant = !essen && istTrainingstag(datum);
+        k.className = essen ? (hat(datum) ? "hat" : "") : hat(datum) ? "erledigt" : geplant ? (datum < heute ? "verpasst" : "plan") : "";
+        k.setAttribute("aria-label", `${kurz}, ${datumSchoen(datum)}${essen ? (hat(datum) ? ", mit Einträgen" : "") : hat(datum) ? ", Training erledigt" : geplant ? (datum < heute ? ", Training verpasst" : ", Training geplant") : ""}`);
+        if (datum === gewaehlterTag) k.setAttribute("aria-current", "date");
+        const klein = document.createElement("small"), gross = document.createElement("b");
+        klein.textContent = kurz; gross.textContent = Number(datum.slice(8));
+        k.append(klein, gross);
+        k.onclick = () => tagWaehlen(datum);
+        return k;
+      }));
+      box.replaceChildren(kopf, reihe);
+      if (!essen) {
+        const legende = document.createElement("div");
+        legende.className = "legende";
+        for (const [name, klasse] of [["geplant", ""], ["erledigt", "voll"]]) {
+          const s = document.createElement("span");
+          s.textContent = name; s.className = klasse;
+          legende.append(s);
+        }
+        box.append(legende);
+      }
+    });
+  }
+
+  // --- Home ---
+  function homeAnzeigen() {
+    const heute = heuteAlsText(), t = tagDaten(heute);
+    const gewogen = Object.keys(tage).filter(d => tage[d].gewicht).sort();
+    el("chipGewicht").textContent = gewogen.length ? `${zahl(tage[gewogen.at(-1)].gewicht, 1)} kg` : "eintragen";
+    el("chipSchritte").textContent = t.schritte ? zahl(t.schritte) : "eintragen";
+    el("chipKcal").textContent = `${zahl(summe(t.essen, "kcal"))} kcal`;
+    el("chipWasser").textContent = `${zahl(t.wasser || 0)} ml`;
+
+    const heutige = saetze.filter(s => s.datum === heute), letzter = saetze.map(s => s.datum).filter(d => d < heute).sort().at(-1);
+    const n = new Set(heutige.map(s => s.uebung)).size;
+    el("heuteTitel").textContent = heutige.length ? "Heute trainiert" : istTrainingstag(heute) ? "Heute ist Trainingstag" : "Heute ist Ruhetag";
+    const naechstes = naechstesTraining(plusTage(heute, 1));
+    el("heuteText").textContent = heutige.length
+      ? `${heutige.length} ${heutige.length === 1 ? "Satz" : "Sätze"}, ${n} ${n === 1 ? "Übung" : "Übungen"}`
+      : !istTrainingstag(heute) && naechstes ? `Nächstes Training: ${tagName(naechstes)}`
+      : letzter ? `Zuletzt warst du am ${datumSchoen(letzter)} dran.` : "Trag deinen ersten Satz ein.";
+    el("homeStart").textContent = heutige.length ? "Weiter trainieren" : istTrainingstag(heute) ? "Training starten" : "Trotzdem trainieren";
+  }
+
+  // Bei jedem Besuch auf Home kommt ein anderer Spruch. Du kannst hier eigene ergänzen.
+  const SPRUECHE = [
+    "Du musst nicht motiviert sein. Du musst nur anfangen.",
+    "Eine Wiederholung mehr als letztes Mal reicht.",
+    "Dein Ich in drei Monaten schaut gerade zu.",
+    "Langsamer Fortschritt ist auch Fortschritt.",
+    "Der schwerste Satz ist der Weg ins Gym.",
+    "Heute zählt. Auch wenn es nur 20 Minuten sind.",
+    "Stark wirst du an den Tagen, an denen du keine Lust hattest.",
+    "Saubere Technik schlägt schweres Ego.",
+    "Vergleich dich mit deinem letzten Training, nicht mit anderen.",
+    "Pausen gehören zum Plan. Aufgeben nicht.",
+    "Aus kleinen Scheiben werden große Zahlen.",
+    "Du hast schon schwerere Tage gehoben.",
+    "Mach es einfach. Und dann mach es wieder.",
+    "Muskeln wachsen beim Schlafen. Verdienen musst du sie dir vorher.",
+    "Niemand bereut das Training, das er gemacht hat.",
+    "Dranbleiben ist dein stärkster Muskel.",
+    "Ein schlechtes Training ist besser als ein perfekter Plan.",
+    "Die Stange weiß nicht, dass du müde bist.",
+    "Erst wird es zur Gewohnheit, dann wird es sichtbar.",
+    "Fang leicht an. Hör stolz auf."
+  ];
+  let spruchNummer = -1;
+  function neuerSpruch() {
+    const andere = SPRUECHE.map((_, i) => i).filter(i => i !== spruchNummer);
+    spruchNummer = andere[Math.floor(Math.random() * andere.length)];
+    el("spruch").textContent = SPRUECHE[spruchNummer];
+  }
+
+  // --- Kalorienziel berechnen ---
+  // Klassischer Rechner: Grundumsatz nach Mifflin-St. Jeor mal Aktivitätsfaktor
+  // Sobald genug eigene Daten da sind, ersetzt der gemessene Bedarf die Formel.
+  const PROFIL_SCHLUESSEL = "gymlog-profil";
+  let profil = objektLaden(PROFIL_SCHLUESSEL);
+  const AKTIVITAET = {
+    "Kaum Bewegung, kein Sport (× 1,2)": 1.2,
+    "Leicht aktiv, 1 bis 3 Trainings pro Woche (× 1,375)": 1.375,
+    "Aktiv, 4 bis 5 Trainings pro Woche (× 1,55)": 1.55,
+    "Sehr aktiv, 6 bis 7 Trainings pro Woche (× 1,725)": 1.725,
+    "Extrem aktiv, harte körperliche Arbeit und Sport (× 1,9)": 1.9
+  };
+  // faktor = Kalorien im Verhältnis zum Bedarf, p und f = Gramm pro kg Körpergewicht
+  const VORHABEN = {
+    "Body Recomp": { faktor: .95, p: 2, f: .9 },
+    "Muskeln aufbauen": { faktor: 1.1, p: 1.8, f: 1 },
+    "Abnehmen": { faktor: .85, p: 2, f: .8 },
+    "Gewicht halten": { faktor: 1, p: 1.6, f: 1 }
+  };
+
+  function zielBerechnen(q) {
+    const grund = 10 * q.gewicht + 6.25 * q.groesse - 5 * q.alter + (q.formel === "Mann" ? 5 : -161);
+    const bedarf = q.gemessen || grund * AKTIVITAET[q.aktivitaet];
+    const v = VORHABEN[q.vorhaben];
+    // Höchstens 500 kcal Defizit und nie unter den Grundumsatz
+    const kcal = Math.round(Math.max(bedarf * v.faktor, bedarf - 500, grund, 1200) / 10) * 10;
+    // Bei hohem Gewicht nicht jedes Kilo voll zählen, sonst wird das Eiweißziel zu hoch
+    const kg = Math.min(q.gewicht, 30 * (q.groesse / 100) ** 2);
+    const p = Math.round(kg * v.p), f = Math.round(kg * v.f);
+    return {
+      grund: Math.round(grund), bedarf: Math.round(bedarf),
+      ziele: { kcal, p, f, k: Math.max(0, Math.round((kcal - 4 * p - 9 * f) / 4)), wasser: Math.max(1500, Math.round(q.gewicht * 35 * .6 / 50) * 50) }
+    };
+  }
+
+  const letztesGewicht = () => {
+    const tag = Object.keys(tage).filter(d => tage[d].gewicht).sort().at(-1);
+    return tag && tage[tag].gewicht;
+  };
+
+  function zielFragen() {
+    formOeffnen({
+      titel: "Was ist dein Ziel?",
+      felder: [
+        { id: "vorhaben", name: "Ziel", art: "auswahl", optionen: Object.keys(VORHABEN), wert: profil.vorhaben },
+        { id: "formel", name: "Berechnen für", art: "auswahl", optionen: ["Mann", "Frau"], wert: profil.formel },
+        { id: "alter", name: "Alter (Jahre)", art: "ganz", min: 1, max: 110, wert: profil.alter },
+        { id: "groesse", name: "Größe (cm)", art: "ganz", min: 120, max: 230, wert: profil.groesse },
+        { id: "gewicht", name: "Aktuelles Gewicht (kg)", art: "zahl", min: 30, max: 300, wert: letztesGewicht() || profil.gewicht },
+        { id: "aktivitaet", name: "Aktivität", art: "auswahl", optionen: Object.keys(AKTIVITAET), wert: AKTIVITAET[profil.aktivitaet] ? profil.aktivitaet : Object.keys(AKTIVITAET)[1] }
+      ],
+      fertig: q => {
+        if (q.alter < 18) return "Der Rechner gilt erst ab 18. Im Wachstum ist der Bedarf anders, frag dafür am besten deine Ärztin oder deinen Arzt.";
+        const bmi = q.gewicht / (q.groesse / 100) ** 2;
+        if (q.vorhaben === "Abnehmen" && bmi < 20) return "Dein Gewicht ist für deine Größe schon niedrig. Zum Abnehmen rechnet die Seite deshalb nichts aus. Wähl ein anderes Ziel oder sprich mit deiner Ärztin oder deinem Arzt.";
+        // Der gemessene Bedarf gilt weiter, solange die Aktivität gleich bleibt
+        if (profil.gemessen && q.aktivitaet === profil.aktivitaet) q.gemessen = profil.gemessen;
+        return zielSpeichern(q);
+      }
+    });
+  }
+
+  function zielSpeichern(q) {
+        const neu = zielBerechnen(q);
+        try {
+          localStorage.setItem(PROFIL_SCHLUESSEL, JSON.stringify(q));
+          localStorage.setItem(ZIELE_SCHLUESSEL, JSON.stringify({ ...neu.ziele, berechnet: true, rechner: 3 }));
+        } catch { return false; }
+        profil = q;
+        ziele = { ...neu.ziele, berechnet: true, rechner: 3 };
+        // Das Gewicht gleich für heute eintragen, wenn es neu ist
+        return letztesGewicht() === q.gewicht || tagSichern(heuteAlsText(), { gewicht: q.gewicht });
+  }
+
+  // --- Bedarf aus deinen eigenen Daten ---
+  // Idee: Was du isst, minus das, was dein Körper speichert oder abbaut, ist dein Verbrauch.
+  // 1 kg Körpergewicht entspricht dabei etwa 7.700 kcal.
+  const MESSUNG = { tage: 28, essen: 21, wiegen: 12, spanne: 21 };
+  function bedarfMessen() {
+    const heute = heuteAlsText(), fenster = Array.from({ length: MESSUNG.tage }, (_, i) => plusTage(heute, i - MESSUNG.tage));
+    const essen = fenster.map(d => summe(tagDaten(d).essen, "kcal")).filter(k => k > 0);
+    const punkteG = fenster.map((d, i) => [i, tagDaten(d).gewicht]).filter(q => q[1]);
+    const spanne = punkteG.length ? punkteG.at(-1)[0] - punkteG[0][0] : 0;
+    const stand = { essen: essen.length, wiegen: punkteG.length };
+    if (essen.length < MESSUNG.essen || punkteG.length < MESSUNG.wiegen || spanne < MESSUNG.spanne) return stand;
+    // Trendlinie durch alle Gewichte, damit einzelne Schwankungen kaum zählen
+    const mx = punkteG.reduce((a, q) => a + q[0], 0) / punkteG.length, my = punkteG.reduce((a, q) => a + q[1], 0) / punkteG.length;
+    const proTag = punkteG.reduce((a, q) => a + (q[0] - mx) * (q[1] - my), 0) / punkteG.reduce((a, q) => a + (q[0] - mx) ** 2, 0);
+    const kcal = Math.round((essen.reduce((a, b) => a + b, 0) / essen.length - proTag * 7700) / 10) * 10;
+    return { ...stand, kcal, proWoche: proTag * 7 };
+  }
+  el("messungNutzen").addEventListener("click", () => {
+    const m = bedarfMessen();
+    const ok = m.kcal && zielSpeichern({ ...profil, gewicht: letztesGewicht(), gemessen: m.kcal });
+    allesAnzeigen();
+    if (!ok) el("messungInfo").textContent = "Speichern hat nicht geklappt.";
+  });
+
+  function messungAnzeigen() {
+    const an = !!(ziele.kcal && ziele.rechner === 3 && VORHABEN[profil.vorhaben]);
+    el("messung").hidden = !an;
+    if (!an) return;
+    const m = bedarfMessen(), { grund } = zielBerechnen(profil);
+    const plausibel = m.kcal > grund * 1.1 && m.kcal < grund * 2.6;
+    el("messungNutzen").hidden = !plausibel || Math.abs(m.kcal - (profil.gemessen || 0)) < 50;
+    el("messungNutzen").textContent = m.kcal ? `Mit ${zahl(m.kcal)} kcal rechnen` : "";
+    el("messungInfo").textContent = !m.kcal
+      ? `Letzte 4 Wochen: Essen an ${m.essen} von mindestens ${MESSUNG.essen} Tagen eingetragen, ${m.wiegen} von mindestens ${MESSUNG.wiegen} Mal gewogen. Danach rechnet die Seite deinen echten Bedarf aus.`
+      : plausibel ? `Nach deinen Einträgen verbrauchst du etwa ${zahl(m.kcal)} kcal am Tag. Dein Gewicht ändert sich gerade um ${m.proWoche > 0 ? "+" : ""}${zahl(m.proWoche, 2)} kg pro Woche.`
+      : "Deine Einträge ergeben keinen glaubwürdigen Wert. Wahrscheinlich fehlen Mahlzeiten.";
+  }
+  el("zielFragen").addEventListener("click", zielFragen);
+
+  function zielAnzeigen() {
+    messungAnzeigen();
+    const kg = letztesGewicht();
+    el("zielFragen").textContent = ziele.kcal ? "Ziel ändern" : "Ziel festlegen";
+    if (!ziele.kcal) {
+      el("zielName").textContent = "Noch kein Ziel";
+      el("zielInfo").textContent = "Beantworte ein paar Fragen, dann rechnet die Seite deine Kalorien und Nährwerte aus.";
+    } else if (!ziele.berechnet || !VORHABEN[profil.vorhaben]) {
+      el("zielName").textContent = "Eigenes Ziel";
+      el("zielInfo").textContent = "Du hast die Werte selbst eingestellt.";
+    } else {
+      const { grund, bedarf } = zielBerechnen(profil);
+      el("zielName").textContent = profil.vorhaben;
+      // Streuung der Formeln: bei Männern etwa 340, bei Frauen etwa 245 kcal
+      const plus = profil.formel === "Mann" ? 340 : 245, rund = x => zahl(Math.round(x / 50) * 50);
+      el("zielInfo").textContent = ziele.rechner !== 3 ? "Der Rechner hat sich geändert. Tipp auf „Ziel ändern“ und rechne einmal neu."
+        : (profil.gemessen ? `Tagesbedarf ${zahl(bedarf)} kcal, gemessen aus deinen Einträgen. ` : `Grundumsatz nach Mifflin-St. Jeor: ${zahl(grund)} kcal. Tagesbedarf: ${zahl(bedarf)} kcal, bei den meisten liegt er zwischen ${rund(Math.max(grund, bedarf - plus))} und ${rund(bedarf + plus)}. `)
+        + (kg && Math.abs(kg - profil.gewicht) >= 2 ? `Berechnet mit ${zahl(profil.gewicht, 1)} kg, inzwischen wiegst du ${zahl(kg, 1)} kg. Rechne am besten neu.` : "");
+    }
+  }
+
+  // --- Ernährung ---
+  function ernaehrungAnzeigen() {
+    const t = tagDaten(gewaehlterTag), kcal = summe(t.essen, "kcal"), rest = ziele.kcal ? ziele.kcal - kcal : 0;
+    wochenGewichtAnzeigen();
+    zielAnzeigen();
+    el("kcalGegessen").textContent = zahl(kcal);
+    el("kcalZiel").textContent = zahl(ziele.kcal);
+    el("kcalRest").textContent = zahl(Math.abs(rest));
+    el("kcalRestText").textContent = rest >= 0 ? "Übrig" : "Über dem Ziel";
+    el("ringWert").setAttribute("stroke-dasharray", `${ziele.kcal ? Math.min(100, kcal / ziele.kcal * 100) : 0} 200`);
+    el("ringWert").style.visibility = kcal && ziele.kcal ? "visible" : "hidden";
+    for (const m of ["p", "k", "f"]) {
+      const g = summe(t.essen, m);
+      el("makro-" + m).textContent = `${zahl(g)} / ${zahl(ziele[m])} g`;
+      el("balken-" + m).style.width = `${ziele[m] ? Math.min(100, g / ziele[m] * 100) : 0}%`;
+    }
+    el("mahlzeiten").replaceChildren(...MAHLZEITEN.map(name => {
+      const karte = document.createElement("div"), kopf = document.createElement("div"), titel = document.createElement("h3"),
+        info = document.createElement("span"), plus = document.createElement("button"), liste = document.createElement("ul");
+      const essen = t.essen.filter(e => e.mahlzeit === name);
+      karte.className = "karte mahlzeit"; kopf.className = "mahlzeitkopf"; plus.className = "rund";
+      titel.textContent = name;
+      info.textContent = `${zahl(summe(essen, "kcal"))} kcal`;
+      plus.type = "button"; plus.textContent = "+";
+      plus.setAttribute("aria-label", `Lebensmittel zu ${name} hinzufügen`);
+      plus.onclick = () => essenEingeben(name);
+      kopf.append(titel, info, plus);
+      liste.append(...essen.map(e => aktionsZeile(`${e.name}: ${zahl(e.kcal)} kcal`, e.name, () => essenEingeben(name, e))));
+      karte.append(kopf, liste);
+      return karte;
+    }));
+    el("wasserWert").textContent = zahl(t.wasser || 0);
+    el("wasserZiel").textContent = ziele.wasser ? `Tagesziel: ${zahl(ziele.wasser)} ml` : "Noch kein Tagesziel";
+    el("balkenWasser").style.width = `${ziele.wasser ? Math.min(100, (t.wasser || 0) / ziele.wasser * 100) : 0}%`;
+    // 1 ml Wasser um 1 Grad erwärmen kostet 0,001 kcal. Gerechnet von 20 auf 37 Grad.
+    el("wasserKcal").textContent = t.wasser ? `Zum Aufwärmen verbraucht dein Körper dafür höchstens etwa ${zahl(t.wasser * 17 / 1000)} kcal.` : "";
+    el("wasserWeniger").disabled = !t.wasser;
+    const gewogen = Object.keys(tage).filter(d => tage[d].gewicht && d <= gewaehlterTag).sort().at(-1);
+    el("gewichtWert").textContent = gewogen ? `${zahl(tage[gewogen].gewicht, 1)} kg` : "Noch nichts eingetragen";
+    el("gewichtInfo").textContent = gewogen ? `Gewogen am ${datumSchoen(gewogen)}` : "";
+  }
+  // --- Gewicht pro Woche ---
+  // Verglichen werden Wochendurchschnitte, weil das Gewicht von Tag zu Tag stark schwankt.
+  function wochenGewichtAnzeigen() {
+    const wochen = new Map();
+    for (const d of Object.keys(tage).filter(d => tage[d].gewicht).sort()) {
+      const start = montag(d);
+      wochen.set(start, [...(wochen.get(start) || []), tage[d].gewicht]);
+    }
+    const alle = [...wochen].map(([start, w]) => ({ start, kg: w.reduce((a, b) => a + b, 0) / w.length }));
+    // Unterschied pro Woche, auch wenn dazwischen Wochen ohne Eintrag liegen
+    alle.forEach((w, i) => {
+      if (!i) return;
+      w.abstand = Math.round((new Date(w.start) - new Date(alle[i - 1].start)) / 6048e5);
+      w.plus = (w.kg - alle[i - 1].kg) / w.abstand;
+    });
+    const letzte = alle.slice(-8), jetzt = alle.at(-1);
+    el("trendKopf").hidden = letzte.length < 2;
+    el("wochenDetails").hidden = !jetzt;
+    el("wochenBild").style.display = jetzt ? "" : "none";
+    if (jetzt) kurveZeichnen("wochenBild", letzte.map(w => ({ datum: w.start, wert: w.kg, text: zahl(w.kg, 1) })), { hoehe: 2, abstand: 33 });
+    el("wochenListe").replaceChildren(...[...letzte].reverse().map(w => {
+      const li = zeile(`${datumSchoen(w.start).slice(0, 6)} bis ${datumSchoen(plusTage(w.start, 6)).slice(0, 6)}`);
+      const kg = document.createElement("b"), plus = document.createElement("em");
+      kg.textContent = `${zahl(w.kg, 1)} kg`;
+      plus.textContent = w.plus === undefined ? "Start" : vorzeichen(w.plus);
+      li.append(kg, plus);
+      return li;
+    }));
+    if (letzte.length < 2) {
+      el("wochenTrend").textContent = jetzt ? "Ab der zweiten Woche mit Einträgen siehst du hier, ob dein Gewicht hoch- oder runtergeht." : "Trag dein Gewicht ein, am besten mehrmals pro Woche morgens. Dann siehst du hier den Verlauf.";
+      return;
+    }
+    const stabil = Math.abs(jetzt.plus) < .15, hoch = jetzt.plus > 0;
+    const passt = { "Abnehmen": !stabil && !hoch, "Muskeln aufbauen": !stabil && hoch, "Body Recomp": stabil, "Gewicht halten": stabil }[ziele.rechner === 3 && profil.vorhaben];
+    el("wochenTrend").textContent = (stabil ? "Dein Gewicht bleibt etwa gleich." : `Dein Gewicht geht ${hoch ? "hoch" : "runter"}.`)
+      + (!stabil && !hoch && -jetzt.plus > jetzt.kg * .01 ? " Das ist recht schnell. Iss lieber etwas mehr, sonst verlierst du leichter Muskeln." : passt ? ` Das passt zu deinem Ziel ${profil.vorhaben}.` : "");
+
+    // Pfeil: hoch, runter oder waagerecht
+    el("trendPfeil").style.transform = `rotate(${stabil ? 90 : hoch ? 0 : 180}deg)`;
+    el("trendZahl").textContent = vorzeichen(jetzt.plus);
+    el("trendWort").textContent = `pro Woche, ${stabil ? "etwa gleich" : hoch ? "du nimmst zu" : "du nimmst ab"}`;
+    const gesamt = jetzt.kg - letzte[0].kg;
+    if (letzte.length > 2) el("wochenTrend").textContent += ` Seit dem ${datumSchoen(letzte[0].start)}: ${vorzeichen(gesamt)}.`;
+  }
+
+  // Zeichnet eine Kurve. punkte: { datum, wert, text }, hoehe = kleinster Wertebereich,
+  // abstand = Platz pro Beschriftung, gleich = alle Punkte gleich weit auseinander
+  function kurveZeichnen(id, punkte, { hoehe, abstand, gleich, ganz }) {
+    const B = 326, H = 230, links = 34, rechts = 16, oben = 26, unten = 28, n = punkte.length;
+    const werte = punkte.map(w => w.wert), min = Math.min(...werte), max = Math.max(...werte);
+    // Mindesthöhe, damit kleine Schwankungen nicht riesig aussehen
+    const luft = Math.max(hoehe * .15, (hoehe - (max - min)) / 2);
+    const schritt = [.5, 1, 2, 5, 10, 20, 50].find(s => (!ganz || s >= 1) && (max - min + 2 * luft) / s <= 5) || 100;
+    const von = Math.max(0, Math.floor((min - luft) / schritt) * schritt), bis = Math.ceil((max + luft) / schritt) * schritt;
+    const t0 = new Date(punkte[0].datum), t1 = new Date(punkte[n - 1].datum), rand = abstand / 2 + 2;
+    const X = i => n < 2 ? (links + B - rechts) / 2
+      : links + rand + (gleich ? i / (n - 1) : (new Date(punkte[i].datum) - t0) / (t1 - t0)) * (B - links - rechts - 2 * rand);
+    const Y = v => H - unten - (v - von) / (bis - von) * (H - oben - unten);
+    let bild = "";
+    for (let v = von; v <= bis + .01; v += schritt) {
+      bild += `<line class="raster" x1="${links}" x2="${B - rechts}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${links / 2 - 2}" y="${Y(v) + 4}">${zahl(v, 1)}</text>`;
+    }
+    const p = punkte.map((w, i) => `${X(i).toFixed(1)},${Y(w.wert).toFixed(1)}`);
+    if (n > 1) bild += `<polygon class="flaeche" points="${p.join(" ")} ${X(n - 1)},${H - unten} ${X(0)},${H - unten}"/><polyline points="${p.join(" ")}"/>`;
+    let zuletzt = -99; // Beschriftung auslassen, wenn zwei Punkte zu eng stehen
+    punkte.forEach((w, i) => {
+      const letzter = i === n - 1;
+      bild += `<circle cx="${X(i)}" cy="${Y(w.wert)}" r="${letzter ? 7 : 5}"/>`;
+      if (letzter || X(i) - zuletzt >= abstand && X(n - 1) - X(i) >= abstand) {
+        bild += `<text class="wert" x="${X(i)}" y="${Y(w.wert) - 12}">${w.text}</text><text x="${X(i)}" y="${H - 8}">${datumSchoen(w.datum).slice(0, 6)}</text>`;
+        zuletzt = X(i);
+      }
+    });
+    el(id).setAttribute("viewBox", `0 0 ${B} ${H}`);
+    el(id).innerHTML = bild;
+  }
+
+  // --- Kraft pro Übung ---
+  // Geschätzte Maximalkraft: Gewicht × (1 + Wiederholungen ÷ 30). So zählt beides.
+  function kraftAnzeigen() {
+    const uebung = el("uebung").value;
+    const arbeit = saetze.filter(s => s.uebung === uebung && !s.auf); // ohne Aufwärmsätze
+    const mitGewicht = arbeit.some(s => s.gewicht > 0), eigen = istEigengewicht(uebung);
+    // Bei Dips und Co. mit Zusatzgewicht hebst du dein Körpergewicht mit
+    const koerper = eigen && mitGewicht ? letztesGewicht() || profil.gewicht || 75 : 0;
+    const wert = s => mitGewicht ? (s.gewicht + koerper) * (1 + s.wdh / 30) : s.wdh;
+    const tageMit = [...new Set(arbeit.map(s => s.datum))].sort();
+    const beste = tageMit.map(datum => arbeit.filter(s => s.datum === datum).reduce((a, b) => wert(b) > wert(a) ? b : a));
+    const kurz = s => mitGewicht ? `${eigen && s.gewicht ? "+" : ""}${zahl(s.gewicht, 2)}×${s.wdh}` : `${s.wdh}`;
+
+    el("kraftTitel").textContent = `Fortschritt: ${uebung}`;
+    el("kraftKopf").hidden = beste.length < 2;
+    el("kraftVergleich").hidden = beste.length < 2;
+    el("kraftKurz").textContent = "";
+    el("kraftBild").style.display = beste.length ? "" : "none";
+    el("kraftAchse").hidden = !beste.length;
+    if (!beste.length) {
+      el("kraftText").textContent = "Noch keine Arbeitssätze. Nach deinem ersten Training mit dieser Übung startet hier deine Kurve.";
+      return;
+    }
+    el("kraftAchse").textContent = mitGewicht ? `Geschätzte Maximalkraft in kg${koerper ? ", mit Körpergewicht" : ""}` : "Meiste Wiederholungen in einem Satz";
+    kurveZeichnen("kraftBild", beste.slice(-10).map(s => ({ datum: s.datum, wert: wert(s), text: kurz(s) })), { hoehe: mitGewicht ? 5 : 4, abstand: mitGewicht ? 50 : 36, gleich: true, ganz: !mitGewicht });
+    if (beste.length < 2) {
+      el("kraftText").textContent = "Ab dem zweiten Training siehst du hier, ob du stärker wirst.";
+      return;
+    }
+    const neu = beste.at(-1), alt = beste.at(-2);
+    const prozent = (a, b) => (wert(a) / wert(b) - 1) * 100;
+    const p = prozent(neu, alt), gleich = Math.abs(p) < .5;
+    const mitZeichen = x => `${x < 0 ? "−" : "+"}${zahl(Math.abs(x), 1)} %`;
+    el("kraftPfeil").style.transform = `rotate(${gleich ? 90 : p > 0 ? 0 : 180}deg)`;
+    el("kraftZahl").textContent = gleich ? "±0 %" : mitZeichen(p);
+    el("kraftWort").textContent = gleich ? "so stark wie beim letzten Mal" : p > 0 ? "stärker als beim letzten Mal" : "weniger als beim letzten Mal";
+    el("kraftKurz").textContent = gleich ? "→ ±0 %" : `${p > 0 ? "↑" : "↓"} ${mitZeichen(p)}`;
+
+    // Was genau hat sich verändert?
+    const kg = neu.gewicht - alt.gewicht, wdh = neu.wdh - alt.wdh, teile = [];
+    if (kg) teile.push(`${zahl(Math.abs(kg), 2)} kg ${kg > 0 ? "mehr" : "weniger"}`);
+    if (wdh) teile.push(`${Math.abs(wdh)} ${Math.abs(wdh) === 1 ? "Wiederholung" : "Wiederholungen"} ${wdh > 0 ? "mehr" : "weniger"}`);
+    el("kraftVergleich").textContent = `${satzText(alt)} → ${satzText(neu)}${teile.length ? `: ${teile.join(", ")}` : ""}`;
+    const top = beste.reduce((a, b) => wert(b) > wert(a) ? b : a);
+    el("kraftText").textContent = `Dein bester Satz: ${satzText(top)} am ${datumSchoen(top.datum)}.`
+      + (beste.length > 2 ? ` Seit dem ${datumSchoen(beste[0].datum)}: ${mitZeichen(prozent(neu, beste[0]))}.` : "");
+  }
+  const vorzeichen = kg => Math.abs(kg) < .05 ? "±0 kg" : `${kg > 0 ? "+" : "−"}${zahl(Math.abs(kg), 1)} kg`;
+
+  const wasser = ml => {
+    const ok = tagSichern(gewaehlterTag, { wasser: Math.max(0, (tagDaten(gewaehlterTag).wasser || 0) + ml) });
+    el("wasserMeldung").textContent = ok ? "" : "Speichern hat nicht geklappt.";
+    allesAnzeigen();
+  };
+  el("wasserMehr").addEventListener("click", () => wasser(GLAS));
+  el("wasserWeniger").addEventListener("click", () => wasser(-GLAS));
+  el("gewichtNeu").addEventListener("click", () => gewichtEingeben(gewaehlterTag));
+
+  // --- Ansichten: die Leiste unten ---
+  const ANSICHTEN = { home: "", training: "Training", ernaehrung: "Ernährung", einstellungen: "Einstellungen" };
+  let ansicht = "home", schonGefragt = false;
+
+  function ansichtZeigen(name) {
+    if (name !== "training" && gewaehlterTag > heuteAlsText()) { gewaehlterTag = heuteAlsText(); werteUebernehmen(); }
+    ansicht = name;
+    const stunde = new Date().getHours();
+    el("seitentitel").textContent = ANSICHTEN[name] || (stunde < 5 ? "Gute Nacht" : stunde < 11 ? "Guten Morgen" : stunde < 18 ? "Guten Tag" : "Guten Abend");
+    document.body.dataset.ansicht = name;
+    for (const a in ANSICHTEN) el(a).hidden = a !== name;
+    document.querySelectorAll("nav [data-ziel]").forEach(k => {
+      if (k.dataset.ziel === name) k.setAttribute("aria-current", "page"); else k.removeAttribute("aria-current");
+    });
+    el("zahnrad").hidden = name !== "home";
+    el("zurueck").hidden = name !== "einstellungen";
+    if (name === "home") neuerSpruch();
+    allesAnzeigen();
+    scrollTo(0, 0);
+    // Beim ersten Besuch fragt die Seite nach deinem Ziel
+    if (name === "ernaehrung" && !ziele.kcal && !schonGefragt) { schonGefragt = true; zielFragen(); }
+  }
+
+  function allesAnzeigen() {
+    wochenAnzeigen();
+    tagesplanAnzeigen();
+    wochentageAnzeigen();
+    anzeigen();
+    homeAnzeigen();
+    ernaehrungAnzeigen();
+  }
+  document.querySelectorAll("[data-ziel]").forEach(k => k.addEventListener("click", () => {
+    if (k.dataset.heute !== undefined) tagWaehlen(heuteAlsText());
+    ansichtZeigen(k.dataset.ziel);
+  }));
+  el("chipGewichtKnopf").addEventListener("click", () => gewichtEingeben(heuteAlsText()));
+  el("chipSchritteKnopf").addEventListener("click", () => schritteEingeben(heuteAlsText()));
+
+  // Bleibt die Seite über Nacht offen, springt sie auf den neuen Tag
+  let letztesHeute = heuteAlsText();
+  document.addEventListener("visibilitychange", () => {
+    const heute = heuteAlsText();
+    if (document.hidden || heute === letztesHeute) return;
+    if (gewaehlterTag === letztesHeute) gewaehlterTag = heute;
+    letztesHeute = heute;
+    allesAnzeigen();
+  });
+
+  // --- Notizen pro Übung ---
+  const NOTIZEN_SCHLUESSEL = "gymlog-notizen";
+  let notizen = {};
+  try {
+    const gelesen = JSON.parse(localStorage.getItem(NOTIZEN_SCHLUESSEL));
+    if (gelesen && typeof gelesen === "object" && !Array.isArray(gelesen)) notizen = gelesen;
+  } catch { /* dann eben ohne Notizen */ }
+
+  function notizenSichern(neue) {
+    try {
+      localStorage.setItem(NOTIZEN_SCHLUESSEL, JSON.stringify(neue));
+      notizen = neue;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  el("notiz").addEventListener("input", () => {
+    const { [el("uebung").value]: weg, ...rest } = notizen;
+    const text = el("notiz").value;
+    if (!notizenSichern(text.trim() ? { ...rest, [el("uebung").value]: text } : rest)) {
+      el("meldung").textContent = "Die Notiz konnte nicht gespeichert werden.";
+    }
+  });
+
+  // --- Satz korrigieren ---
+  let offenerSatz = null;
+
+  function satzOeffnen(satz) {
+    offenerSatz = satz;
+    el("satzTitel").textContent = satz.uebung;
+    el("satzGewicht").value = satz.gewicht ? String(satz.gewicht).replace(".", ",") : "";
+    el("satzGewicht").placeholder = "ohne";
+    el("satzWdh").value = satz.wdh;
+    el("satzAuf").checked = !!satz.auf;
+    el("satzFehler").textContent = "";
+    el("satzDialog").showModal();
+  }
+
+  function satzFertig(neueListe) {
+    if (!sichern(neueListe)) { el("satzFehler").textContent = "Speichern hat nicht geklappt."; return; }
+    el("satzDialog").close();
+    allesAnzeigen();
+  }
+
+  el("satzFormular").addEventListener("submit", ereignis => {
+    ereignis.preventDefault();
+    const werte = eingabePruefen(el("satzGewicht").value, el("satzWdh").value, istEigengewicht(offenerSatz.uebung) || !offenerSatz.gewicht);
+    if (werte.fehler) { el("satzFehler").textContent = werte.fehler; return; }
+    satzFertig(saetze.map(s => s === offenerSatz ? { ...s, ...werte, auf: el("satzAuf").checked } : s));
+  });
+  el("satzLoeschen").addEventListener("click", () => {
+    if (confirm(`${offenerSatz.uebung}, ${satzText(offenerSatz)} löschen?`)) satzFertig(saetze.filter(s => s !== offenerSatz));
+  });
+  el("satzAbbrechen").addEventListener("click", () => el("satzDialog").close());
+
+  function satzZeile(satz) {
+    const li = zeile(`${satz.uebung}: ${satzLang(satz)}`);
+    const knopf = document.createElement("button");
+    knopf.type = "button";
+    knopf.textContent = "Ändern";
+    knopf.setAttribute("aria-label", `${satz.uebung} ${satzText(satz)} ändern`);
+    knopf.onclick = () => satzOeffnen(satz);
+    li.append(knopf);
+    return li;
+  }
+
+  el("saetzeLoeschen").addEventListener("click", () => {
+    if (!saetze.length) { el("loeschMeldung").textContent = "Es sind keine Sätze gespeichert."; return; }
+    if (!confirm(`Wirklich alle ${saetze.length} Sätze löschen? Ohne Backup kannst du das nicht rückgängig machen.`)) return;
+    el("loeschMeldung").textContent = sichern([]) ? "Alle Sätze gelöscht." : "Löschen hat nicht geklappt.";
+    werteUebernehmen();
+    allesAnzeigen();
+  });
+
+  // --- Backup ---
+  const BACKUP_SCHLUESSEL = "gymlog-backup-datum";
+  function backupDatumZeigen() {
+    let datum = null;
+    try { datum = localStorage.getItem(BACKUP_SCHLUESSEL); } catch { /* nur Anzeige */ }
+    el("backupDatum").textContent = datum ? `Letztes Backup: ${datumSchoen(datum)}` : "Du hast noch kein Backup gemacht.";
+  }
+
+  el("backupSpeichern").addEventListener("click", async () => {
+    if (!speicherLesbar) { el("backupMeldung").textContent = "Der Speicher ist nicht lesbar, deshalb geht kein Backup."; return; }
+    const inhalt = JSON.stringify({ app: "gym-log", version: 2, datum: heuteAlsText(), saetze, uebungen, plaene, notizen, tage, ziele, profil, woche }, null, 1);
+    const datei = new File([inhalt], `gym-log-backup-${heuteAlsText()}.json`, { type: "application/json" });
+    try {
+      // Am Handy das Teilen-Menü nutzen, am Computer normal herunterladen
+      if (matchMedia("(pointer: coarse)").matches && navigator.canShare && navigator.canShare({ files: [datei] })) {
+        await navigator.share({ files: [datei] });
+      } else {
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(datei);
+        link.download = datei.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      }
+    } catch (fehler) {
+      el("backupMeldung").textContent = fehler.name === "AbortError" ? "Backup abgebrochen." : "Backup hat nicht geklappt.";
+      return;
+    }
+    try { localStorage.setItem(BACKUP_SCHLUESSEL, heuteAlsText()); } catch { /* nur Anzeige */ }
+    el("backupMeldung").textContent = "Backup erstellt. Heb die Datei gut auf.";
+    backupDatumZeigen();
+  });
+
+  const objekt = x => !!x && typeof x === "object" && !Array.isArray(x);
+  const zahlOk = (x, max) => Number.isFinite(x) && x >= 0 && x <= max;
+  const zielePruefen = z => objekt(z) && Object.keys(STARTZIELE).every(k => zahlOk(z[k], 10000));
+  const profilOk = q => objekt(q) && VORHABEN[q.vorhaben] && AKTIVITAET[q.aktivitaet] && ["Mann", "Frau"].includes(q.formel) && ["alter", "groesse", "gewicht"].every(k => zahlOk(q[k], 300))
+    && (q.gemessen === undefined || zahlOk(q.gemessen, 10000));
+  const tagePruefen = alle => objekt(alle) && Object.entries(alle).every(([d, t]) => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(new Date(d)) && objekt(t)
+    && ["wasser", "schritte", "gewicht"].every(k => t[k] === undefined || zahlOk(t[k], 1e6))
+    && (t.essen === undefined || Array.isArray(t.essen) && t.essen.every(e => objekt(e) && MAHLZEITEN.includes(e.mahlzeit) && typeof e.name === "string" && ["kcal", "p", "k", "f"].every(k => zahlOk(e[k], 10000))))
+    && (t.cardio === undefined || Array.isArray(t.cardio) && t.cardio.every(c => objekt(c) && typeof c.art === "string" && zahlOk(c.min, 1440) && zahlOk(c.km, 1000))));
+
+  // Prüft, ob die Datei wirklich ein heiles Gym-Log-Backup ist
+  function backupPruefen(b) {
+    const text = x => typeof x === "string" && x.trim() !== "" && x.length <= 200;
+    return !!b && b.app === "gym-log" && (b.version === 1 || b.version === 2 && tagePruefen(b.tage) && zielePruefen(b.ziele))
+      && Array.isArray(b.saetze) && b.saetze.every(s => s && /^\d{4}-\d\d-\d\d$/.test(s.datum) && !isNaN(new Date(s.datum)) && text(s.uebung)
+        && Number.isFinite(s.gewicht) && s.gewicht >= 0 && s.gewicht <= 1000 && Number.isInteger(s.wdh) && s.wdh >= 1 && s.wdh <= 1000)
+      && Array.isArray(b.uebungen) && b.uebungen.length > 0 && b.uebungen.every(u => u && text(u.name) && BEREICHE.includes(u.bereich))
+      && Array.isArray(b.plaene) && b.plaene.every(p => p && text(p.name) && Array.isArray(p.uebungen) && p.uebungen.every(text)
+        && (p.vorgaben === undefined || objekt(p.vorgaben) && Object.values(p.vorgaben).every(v => objekt(v) && Number.isInteger(v.saetze) && v.saetze >= 1 && v.saetze <= 10 && Number.isInteger(v.auf) && v.auf >= 0 && v.auf <= v.saetze)))
+      && !!b.notizen && typeof b.notizen === "object" && !Array.isArray(b.notizen) && Object.values(b.notizen).every(n => typeof n === "string");
+  }
+
+  el("backupDatei").addEventListener("change", async () => {
+    const datei = el("backupDatei").files[0];
+    el("backupDatei").value = "";
+    if (!datei) return;
+    let b = null;
+    try { b = JSON.parse(await datei.text()); } catch { /* wird unten gemeldet */ }
+    if (!backupPruefen(b)) { el("backupMeldung").textContent = "Das ist kein gültiges Gym-Log-Backup. Es wurde nichts geändert."; return; }
+    if (!confirm(`Backup vom ${datumSchoen(String(b.datum))} mit ${b.saetze.length} Sätzen laden? Es ersetzt die Daten, die gerade in diesem Browser gespeichert sind.`)) return;
+    const neu = { [SCHLUESSEL]: b.saetze, [UEBUNGEN_SCHLUESSEL]: b.uebungen, [PLAENE_SCHLUESSEL]: b.plaene, [NOTIZEN_SCHLUESSEL]: b.notizen };
+    if (b.version === 2) Object.assign(neu, { [TAGE_SCHLUESSEL]: b.tage, [ZIELE_SCHLUESSEL]: b.ziele });
+    if (b.version === 2) neu[PROFIL_SCHLUESSEL] = profilOk(b.profil) ? b.profil : {};
+    if (wochePruefen(b.woche)) neu[WOCHE_SCHLUESSEL] = b.woche;
+    const vorher = {};
+    try {
+      for (const k in neu) vorher[k] = localStorage.getItem(k);
+      for (const k in neu) localStorage.setItem(k, JSON.stringify(neu[k]));
+      localStorage.setItem(VERSION_SCHLUESSEL, LISTEN_VERSION);
+    } catch {
+      try { for (const k in vorher) if (vorher[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, vorher[k]); } catch { /* nichts mehr zu retten */ }
+      el("backupMeldung").textContent = "Laden hat nicht geklappt.";
+      return;
+    }
+    location.reload();
+  });
+  backupDatumZeigen();
+
+  // --- Was passiert beim Tippen auf "Satz speichern"? ---
+  el("formular").addEventListener("submit", ereignis => {
+    ereignis.preventDefault(); // Seite nicht neu laden
+
+    const werte = eingabePruefen(el("gewicht").value, el("wdh").value, istEigengewicht(el("uebung").value));
+    if (werte.fehler) { el("meldung").textContent = werte.fehler; return; }
+
+    const satz = { datum: gewaehlterTag, uebung: el("uebung").value, ...werte, ...(el("aufwaermen").checked && { auf: true }) };
+    if (sichern([...saetze, satz])) {
+      el("meldung").textContent = `Gespeichert: ${satz.uebung}, ${satzLang(satz)}`;
+      // Alle geplanten Sätze geschafft? Dann direkt zur nächsten offenen Übung
+      const plan = aktiverPlan();
+      if (plan && planUebungen(plan).includes(satz.uebung) && fertig(plan, satz.uebung)) {
+        const weiter = naechsteUebung(plan, satz.uebung);
+        if (weiter) el("uebung").value = weiter;
+        const punkt = el("meldung").textContent.endsWith(".") ? "" : ".";
+        el("meldung").textContent += punkt + (weiter ? ` Weiter mit ${weiter}!` : " Training geschafft!");
+      }
+      werteUebernehmen(); // Felder für den nächsten Satz vorbereiten
+    } else {
+      el("meldung").textContent = "Nicht gespeichert: Der Browser-Speicher ist hier nicht verfügbar.";
+    }
+    allesAnzeigen();
+  });
+
+  // --- Start ---
+  el("neuerBereich").replaceChildren(...BEREICHE.map(b => new Option(b)));
+  el("uebung").addEventListener("change", () => {
+    werteUebernehmen();
+    anzeigen();
+  });
+  if (!speicherLesbar) el("meldung").textContent = "Der Browser-Speicher ist hier nicht verfügbar.";
+  el("plan").addEventListener("change", () => {
+    planwahlMerken();
+    el("meldung").textContent = "";
+    uebungenAnzeigen();
+    offeneUebungWaehlen();
+    werteUebernehmen();
+    anzeigen();
+  });
+  el("planErstellen").addEventListener("click", () => {
+    ansichtZeigen("einstellungen");
+    el("planBereich").open = true;
+    if (aktiverPlan()) planOeffnen(aktiverPlan()); else el("planBereich").scrollIntoView();
+  });
+  neueErgaenzen();
+  plaene = plaeneLaden();
+  upperRowErsetzen();
+  let letztePlanwahl = "";
+  try { letztePlanwahl = localStorage.getItem(PLANWAHL_SCHLUESSEL) || ""; } catch { /* nur Komfort */ }
+  planwahlAnzeigen(letztePlanwahl);
+  uebungenAnzeigen();
+  offeneUebungWaehlen();
+  werteUebernehmen();
+  ansichtZeigen("home");
+</script>
+</body>
+</html>
