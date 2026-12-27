@@ -198,9 +198,6 @@
   .tage .erledigt b { background: var(--akzent); color: var(--auf-akzent); font-weight: 700; }
   .tage .erledigt[aria-current] b { box-shadow: 0 0 0 3px var(--text); }
   .tage [aria-current].plan b { box-shadow: 0 0 0 2px var(--hintergrund), 0 0 0 4px var(--akzent); }
-  .legende { display: flex; gap: 16px; color: var(--leise); font-size: 14px; }
-  .legende span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--akzent); vertical-align: -1px; }
-  .legende .voll::before { background: var(--akzent); }
   #tagesplan { margin: 0 0 12px; padding: 12px 16px; }
   #tagesplan b { display: block; font-size: 18px; }
   #tagesplanKnoepfe .zweit { margin-top: 4px; }
@@ -369,18 +366,30 @@
 
   /* ----- Training: eine Übung auf dem Bildschirm ----- */
   #trainingStand { margin: 0; color: var(--leise); font-size: 16px; }
-  #tagKnopf { flex: none; display: flex; align-items: center; gap: 4px; width: auto; min-height: 46px; padding: 0 12px 0 18px; background: var(--feld); border: 1px solid var(--linie); color: var(--text); }
-  #tagKnopf svg { width: 20px; height: 20px; }
-  #tagKnopf[aria-expanded="true"] svg { transform: rotate(180deg); }
-  #tagKnopf.anders { border-color: var(--akzent); color: var(--akzent); }
+  #titelBox { min-width: 0; }
+  #planKnopf { position: relative; flex: none; display: flex; align-items: center; gap: 4px; max-width: 52%; min-height: 46px; margin: 0; padding: 0 12px 0 18px; background: var(--feld); border: 1px solid var(--linie); border-radius: 999px; color: var(--text); font-size: 17px; font-weight: 600; }
+  #planKnopf[hidden] { display: none; }
+  #planKnopf span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #planKnopf svg { flex: none; width: 20px; height: 20px; }
+  #planKnopf select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; } /* liegt unsichtbar darüber */
+  #planKnopf:focus-within { outline: 2px solid var(--akzent); outline-offset: 2px; }
+  #kalender { margin: -4px 0 12px; }
+  .woche[data-art="training"] { display: grid; grid-template-columns: 34px 1fr 34px; align-items: center; margin: 0 -10px; }
+  .woche[data-art="training"] > button { min-height: 56px; padding: 0; background: none; color: var(--leise); font-size: 24px; line-height: 1; }
+  .woche[data-art="training"] .tage button { gap: 2px; padding: 0 0 4px; }
+  .woche[data-art="training"] .tage b { width: 34px; height: 34px; }
+  #kalender #tagesplan { margin: 10px 0 0; }
+  @media (max-width: 350px) { .woche[data-art="training"] .tage b { width: 29px; height: 29px; font-size: 15px; } .woche[data-art="training"] .erledigt[aria-current] b { box-shadow: 0 0 0 2px var(--text); } }
   body[data-ansicht="training"] #kopf { margin-bottom: 14px; }
   #trainingInhalt .karte { margin-top: 0; }
   #uebungKarte { padding: 12px 8px 16px; text-align: center; touch-action: pan-y; }
   #uebungBild { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
   #uebungBild button { min-height: 72px; padding: 0; background: none; color: var(--leise); }
   #uebungBild button svg { display: block; margin: auto; }
+  #uebungVor { grid-area: 1 / 1; } #figur, #figurOhne { grid-area: 1 / 2; } #uebungNach { grid-area: 1 / 3; } /* bleibt auch ohne Pfeile in der Mitte */
   #figur { display: block; width: 100%; height: min(240px, 27vh); }
-  @media (max-height: 740px) { #figur { height: 21vh; } #uebungKarte { padding: 6px 8px 12px; } #punkte { margin-top: 8px; } }
+  @media (max-height: 740px) { #kalender { margin: -8px 0 8px; } #figur { height: 16vh; } #figurMuskeln { display: none; } #uebungKarte { padding: 6px 8px 12px; } #punkte { margin-top: 8px; } }
+  @media (max-height: 600px) { #figur { height: 13vh; } #uebungKarte #punkte { display: none; } #uebungKarte { padding: 4px 8px 6px; } }
   #figurOhne { width: 72px; height: min(150px, 18vh); margin: auto; color: var(--linie); }
   #uebungWahl { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; max-width: 100%; min-height: 44px; padding: 0 12px; background: none; color: var(--text); font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   #uebungWahl svg { flex: none; width: 20px; height: 20px; color: var(--leise); }
@@ -496,7 +505,7 @@
   :where([data-design="tiefblau"]) .balken { height:4px }
   :where([data-design="tiefblau"]) #eintragen { box-shadow:none }
   :where([data-design="tiefblau"]) .blatt { border-radius:20px 20px 0 0 }
-  :where([data-design="tiefblau"]) button, :where([data-design="tiefblau"]) input, :where([data-design="tiefblau"]) select, :where([data-design="tiefblau"]) .rund, :where([data-design="tiefblau"]) #zahnrad, :where([data-design="tiefblau"]) #tagKnopf, :where([data-design="tiefblau"]) .stufe button { border-radius:10px }
+  :where([data-design="tiefblau"]) button, :where([data-design="tiefblau"]) input, :where([data-design="tiefblau"]) select, :where([data-design="tiefblau"]) .rund, :where([data-design="tiefblau"]) #zahnrad, :where([data-design="tiefblau"]) #planKnopf, :where([data-design="tiefblau"]) .stufe button { border-radius:10px }
   :where([data-design="tiefblau"]) nav { border-radius:16px }
   :where([data-design="tiefblau"]) nav button, :where([data-design="tiefblau"]) nav [aria-current] { border-radius:12px }
 
@@ -550,7 +559,7 @@
   <header id="kopf">
     <button type="button" id="zurueck" data-ziel="home" aria-label="Zurück" hidden><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div id="titelBox"><h1 id="seitentitel"></h1><p id="trainingStand" hidden></p></div>
-    <button type="button" id="tagKnopf" aria-expanded="false" aria-controls="kalender" hidden><span id="tagKnopfText"></span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <label id="planKnopf" hidden><span id="planKnopfText"></span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><select id="plan" aria-label="Trainingsplan"></select></label>
     <button type="button" id="zahnrad" data-ziel="einstellungen" aria-label="Einstellungen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span id="backupMarke" class="marke" aria-hidden="true" hidden>1</span></button>
   </header>
 
@@ -573,7 +582,7 @@
 
   <!-- Bereich 2: Training -->
   <main id="training" hidden>
-    <!-- Der Kalender klappt über den Tag oben rechts auf -->
+    <!-- Die Woche steht immer oben, den Plan wählst du oben rechts -->
     <div id="kalender" hidden>
       <div class="woche" data-art="training"></div>
       <section class="karte" id="tagesplan">
@@ -868,21 +877,17 @@
     </form>
   </dialog>
 
-  <!-- Fenster von unten: Plan und Übung aussuchen -->
+  <!-- Fenster von unten: Übung aussuchen -->
   <dialog id="wahlDialog" class="blatt" aria-labelledby="wahlTitel">
     <div class="blattinhalt">
       <div class="blattkopf">
-        <div><h2 id="wahlTitel" tabindex="-1" autofocus>Plan und Übung</h2></div>
+        <div><h2 id="wahlTitel" tabindex="-1" autofocus>Übung</h2></div>
         <button type="button" class="blattZu" aria-label="Schließen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       </div>
-      <label>Training
-        <select id="plan"></select>
-      </label>
-      <label>Übung
+      <label>Welche Übung machst du?
         <select id="uebung"></select>
       </label>
       <button type="button" id="wahlFertig">Fertig</button>
-      <button type="button" id="planNeu" class="zweit">+ Neuer Plan</button>
     </div>
   </dialog>
 
@@ -1121,7 +1126,7 @@
   function uebungKarteAnzeigen() {
     const { uebung, heutige, letzte, plan, liste, platz, v } = uebungsStand();
     const nr = heutige.length + 1, allesFertig = platz >= 0 && liste.every(n => fertig(plan, n));
-    el("trainingStand").textContent = platz >= 0 ? `${plan.name}, Übung ${platz + 1} von ${liste.length}` : plan ? plan.name : "Ohne Plan";
+    trainingKopfAnzeigen();
     el("uebungName").textContent = uebung;
     el("uebungVor").hidden = el("uebungNach").hidden = el("uebung").options.length < 2;
     const notiz = (notizen[uebung] || "").trim();
@@ -1201,19 +1206,16 @@
     feldBreite();
   }
 
-  // Tag oben rechts: klappt den Kalender auf und zu
-  let kalenderOffen = false;
-  function tagKnopfAnzeigen() {
-    const heute = heuteAlsText(), training = ansicht === "training" && !woche.start;
-    const offen = kalenderOffen || gewaehlterTag > heute; // geplante Tage zeigen nur den Kalender
-    el("tagKnopf").hidden = el("trainingStand").hidden = !training;
-    if (gewaehlterTag > heute) el("trainingStand").textContent = "Vorausplanen";
-    el("kalender").hidden = !!woche.start || !offen;
-    el("tagKnopf").setAttribute("aria-expanded", offen);
-    el("tagKnopf").classList.toggle("anders", gewaehlterTag !== heute);
-    const d = new Date(gewaehlterTag + "T12:00");
-    el("tagKnopfText").textContent = `${WOCHENTAGE[(d.getDay() + 6) % 7].slice(0, 2)} ${d.getDate()}.`;
-    el("tagKnopf").setAttribute("aria-label", `${d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" })}, Kalender ${offen ? "schließen" : "öffnen"}`);
+  // Kopf im Training: Plan oben rechts, darunter Übung und Tag, wenn es nicht heute ist
+  function trainingKopfAnzeigen() {
+    const heute = heuteAlsText(), training = ansicht === "training" && !woche.start, zukunft = gewaehlterTag > heute;
+    el("trainingStand").hidden = !training;
+    el("planKnopf").hidden = !training || zukunft; // geplante Tage zeigen nur den Kalender
+    el("planKnopfText").textContent = aktiverPlan() ? aktiverPlan().name : "Ohne Plan";
+    el("kalender").hidden = !!woche.start;
+    const { plan, liste, platz } = uebungsStand();
+    const stand = zukunft ? "Vorausplanen" : platz >= 0 ? `Übung ${platz + 1} von ${liste.length}` : plan ? "Noch ohne Übungen" : "Alle Übungen";
+    el("trainingStand").textContent = gewaehlterTag === heute ? stand : `${WOCHENTAGE[wochentag(gewaehlterTag)].slice(0, 2)} ${datumSchoen(gewaehlterTag).slice(0, 6)}, ${stand}`;
   }
 
   // --- Anzeige: Baut beide Listen neu auf ---
@@ -1315,6 +1317,7 @@
   // --- Trainingspläne ---
   const PLAENE_SCHLUESSEL = "gymlog-plaene-3";
   const PLANWAHL_SCHLUESSEL = "gymlog-planwahl";
+  let letztePlanwahl = "";
   let plaene = []; // wird ganz unten beim Start geladen
   let planEntwurf = []; // Übungen im Formular: { name, saetze, auf }
   let bearbeiteterPlan = null; // Name des Plans, den du gerade änderst
@@ -1357,16 +1360,18 @@
     }
   }
 
-  // Der oben ausgewählte Plan, oder undefined bei "Alle Übungen"
+  // Der oben ausgewählte Plan, oder undefined bei "Ohne Plan"
   const aktiverPlan = () => plaene.find(p => p.name === el("plan").value);
 
+  const NEUER_PLAN = "\n"; // kein Planname kann so heißen
   function planwahlAnzeigen(auswahl = el("plan").value) {
-    el("plan").replaceChildren(new Option("Alle Übungen", ""), ...plaene.map(p => new Option(p.name)));
+    el("plan").replaceChildren(new Option("Ohne Plan", ""), ...plaene.map(p => new Option(p.name)), new Option("+ Neuer Plan", NEUER_PLAN));
     el("plan").value = plaene.some(p => p.name === auswahl) ? auswahl : "";
   }
 
   function planwahlMerken() {
-    try { localStorage.setItem(PLANWAHL_SCHLUESSEL, el("plan").value); } catch { /* nur Komfort */ }
+    letztePlanwahl = el("plan").value;
+    try { localStorage.setItem(PLANWAHL_SCHLUESSEL, letztePlanwahl); } catch { /* nur Komfort */ }
   }
 
   function planListeAnzeigen() {
@@ -1595,8 +1600,7 @@
     const imPlan = plan ? planUebungen(plan).map(name => ({ name })) : [];
     const sichtbar = imPlan.length ? imPlan : uebungen;
     el("planHinweis").hidden = !(plan ? !imPlan.length : !plaene.length);
-    el("planNeu").hidden = !plaene.length; // vorher steht der Knopf im Hinweis
-    el("planNeu2").hidden = !plaene.length;
+    el("planNeu2").hidden = !plaene.length; // vorher steht der Knopf im Hinweis
     el("planHinweisText").textContent = plan ? "Dieser Plan ist noch leer, deshalb siehst du alle Übungen."
       : "Bau dir dein eigenes Training. Dann führt dich die Seite Satz für Satz durch deine Übungen.";
 
@@ -1907,6 +1911,11 @@
   }
 
   const zahl = (x, stellen = 0) => x.toLocaleString("de-DE", { maximumFractionDigits: stellen });
+  // Liest getippte Zahlen. "1.250" ist Tausend, "1,25" und "1.25" sind Kommazahlen. null = keine Zahl
+  const zahlLesen = (text, max = Infinity) => {
+    const s = text.trim(), tausend = /^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s) ? Number(s.replaceAll(".", "").replace(",", ".")) : NaN;
+    return tausend <= max ? tausend : /^\d+([.,]\d+)?$/.test(s) ? Number(s.replace(",", ".")) : null;
+  };
   const alsText = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const plusTage = (datum, n) => { const d = new Date(datum + "T12:00"); d.setDate(d.getDate() + n); return alsText(d); };
   const montag = datum => plusTage(datum, -((new Date(datum + "T12:00").getDay() + 6) % 7));
@@ -1960,9 +1969,8 @@
         werte[f.id] = text;
         continue;
       }
-      const n = Number(text.replace(",", "."));
-      const muster = f.art === "ganz" ? /^\d+$/ : /^\d+([.,]\d+)?$/;
-      if (!muster.test(text) || n < f.min || n > f.max) {
+      const n = zahlLesen(text, f.max);
+      if (n === null || f.art === "ganz" && !Number.isInteger(n) || n < f.min || n > f.max) {
         el("formFehler").textContent = `${f.name}: bitte eine ${f.art === "ganz" ? "ganze " : ""}Zahl von ${zahl(f.min)} bis ${zahl(f.max)} eingeben.`;
         return;
       }
@@ -2149,7 +2157,7 @@
   el("startWeiter").addEventListener("click", () => { if (woche.start === 1) startTageSichern(startWahl); else neuerPlan(); });
   el("startOhne").addEventListener("click", () => { if (woche.start === 1) startTageSichern([]); else if (startFertig()) allesAnzeigen(); });
 
-  // Zeile unter dem Kalender: Was ist an diesem Tag geplant?
+  // Karte zum Tag: Was ist an diesem Tag geplant?
   function tagesplanAnzeigen() {
     const d = gewaehlterTag, heute = heuteAlsText(), geplant = istTrainingstag(d), erledigt = trainiertAm(d);
     const text = el("tagesplanText"), info = el("tagesplanInfo"), knoepfe = [];
@@ -2180,9 +2188,11 @@
     }
     el("tagesplanKnoepfe").replaceChildren(...knoepfe);
     el("trainingInhalt").hidden = d > heute || !!woche.start; // in der Zukunft kannst du planen, aber nichts eintragen
-    el("tagesplan").hidden = !!woche.start;
+    // Erledigt steht schon grün in der Woche. Heute kommt erst dein Training, an anderen Tagen zuerst der Plan.
+    el("tagesplan").hidden = !!woche.start || erledigt;
+    if (d === heute) el("kraftKarte").before(el("tagesplan")); else el("kalender").append(el("tagesplan"));
     startAnzeigen();
-    tagKnopfAnzeigen();
+    trainingKopfAnzeigen();
   }
 
   function wochentageAnzeigen() {
@@ -2225,7 +2235,8 @@
         k.onclick = () => tagWaehlen(plusTage(gewaehlterTag, n));
         return k;
       };
-      kopf.append(titel, pfeil("‹", "Vorige Woche", -7, false), pfeil("›", "Nächste Woche", 7, plusTage(start, 7) > (essen ? heute : plusTage(heute, 28))));
+      const vor = pfeil("‹", "Vorige Woche", -7, false), nach = pfeil("›", "Nächste Woche", 7, plusTage(start, 7) > (essen ? heute : plusTage(heute, 28)));
+      if (essen) kopf.append(titel, vor, nach);
       const reihe = document.createElement("div");
       reihe.className = "tage";
       reihe.append(...["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((kurz, i) => {
@@ -2241,17 +2252,7 @@
         k.onclick = () => tagWaehlen(datum);
         return k;
       }));
-      box.replaceChildren(kopf, reihe);
-      if (!essen) {
-        const legende = document.createElement("div");
-        legende.className = "legende";
-        for (const [name, klasse] of [["geplant", ""], ["erledigt", "voll"]]) {
-          const s = document.createElement("span");
-          s.textContent = name; s.className = klasse;
-          legende.append(s);
-        }
-        box.append(legende);
-      }
+      if (essen) box.replaceChildren(kopf, reihe); else box.replaceChildren(vor, reihe, nach);
     });
   }
 
@@ -2973,7 +2974,6 @@
 
   // --- Menge eingeben, die Seite rechnet den Rest ---
   let mengeDaten = null;
-  const kommaZahl = s => /^\d+([.,]\d+)?$/.test(s.trim()) ? Number(s.trim().replace(",", ".")) : null;
   const alsFeld = x => x === null || x === undefined ? "" : String(x).replace(".", ",");
 
   function mengeOeffnen(d) {
@@ -3005,9 +3005,9 @@
     if (portion) el("mengeDialog").focus(); else el("mengeGramm").select();
   }
   function mengeWerte() {
-    const menge = kommaZahl(el("mengeGramm").value), je = Object.fromEntries(JE.map(k => [k, kommaZahl(el("je-" + k).value || "0")]));
+    const menge = zahlLesen(el("mengeGramm").value, 5000), je = Object.fromEntries(JE.map(k => [k, zahlLesen(el("je-" + k).value || "0", 1000)]));
     if (el("je-kcal").value.trim() === "") je.kcal = null;
-    for (const k of [...MEHR, "i"]) if (el("je-" + k).value.trim() !== "") je[k] = kommaZahl(el("je-" + k).value);
+    for (const k of [...MEHR, "i"]) if (el("je-" + k).value.trim() !== "") je[k] = zahlLesen(el("je-" + k).value, 1000);
     return { menge, je };
   }
   // Anzeige und Speichern runden gleich: kcal ganz, der Rest auf 0,1 g
@@ -3510,7 +3510,7 @@
   }
   function ansichtZeigen(name) {
     if (name !== "training" && gewaehlterTag > heuteAlsText()) { gewaehlterTag = heuteAlsText(); werteUebernehmen(); }
-    if (name !== ansicht) { kalenderOffen = false; mahlzeitOffen.clear(); }
+    if (name !== ansicht) mahlzeitOffen.clear();
     ansicht = name;
     titelAnzeigen();
     document.body.dataset.ansicht = name;
@@ -3534,7 +3534,6 @@
     tagesplanAnzeigen();
     wochentageAnzeigen();
     anzeigen();
-    tagKnopfAnzeigen();
     homeAnzeigen();
     ernaehrungAnzeigen();
     if (ansicht === "statistik") statistikAnzeigen();
@@ -3779,12 +3778,6 @@
   el("uebungWahl").addEventListener("click", () => el("wahlDialog").showModal());
   el("wahlFertig").addEventListener("click", () => el("wahlDialog").close());
   el("eintragen").addEventListener("click", eintragOeffnen);
-  el("tagKnopf").addEventListener("click", () => {
-    if (gewaehlterTag > heuteAlsText()) { kalenderOffen = false; tagWaehlen(heuteAlsText()); return; }
-    kalenderOffen = !kalenderOffen;
-    tagKnopfAnzeigen();
-    scrollTo(0, 0);
-  });
   el("gewichtMinus").addEventListener("click", () => stufe("gewicht", -gewichtSchritt(feldZahl("gewicht"), -1), 0));
   el("gewichtPlus").addEventListener("click", () => stufe("gewicht", gewichtSchritt(feldZahl("gewicht"), 1), 0));
   el("wdhMinus").addEventListener("click", () => stufe("wdh", -1, 1));
@@ -3829,6 +3822,7 @@
   }
   if (!speicherLesbar) el("meldung").textContent = "Der Browser-Speicher ist hier nicht verfügbar.";
   el("plan").addEventListener("change", () => {
+    if (el("plan").value === NEUER_PLAN) { planwahlAnzeigen(letztePlanwahl); neuerPlan(); return; }
     planwahlMerken();
     selbstGewaehlt = gewaehlterTag;
     try { localStorage.setItem(PLANTAG_SCHLUESSEL, selbstGewaehlt); } catch { /* nur Komfort */ }
@@ -3845,7 +3839,6 @@
     planOeffnen();
     el("planName").focus({ preventScroll: true });
   };
-  el("planNeu").addEventListener("click", () => { el("wahlDialog").close(); neuerPlan(); });
   el("planNeu2").addEventListener("click", neuerPlan);
   el("planErstellen").addEventListener("click", () => {
     ansichtZeigen("einstellungen");
@@ -3856,7 +3849,6 @@
   neueErgaenzen();
   plaene = plaeneLaden();
   upperRowErsetzen();
-  let letztePlanwahl = "";
   try { letztePlanwahl = localStorage.getItem(PLANWAHL_SCHLUESSEL) || ""; } catch { /* nur Komfort */ }
   planwahlAnzeigen(letztePlanwahl);
   uebungenAnzeigen();
