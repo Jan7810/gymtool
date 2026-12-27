@@ -3396,7 +3396,7 @@
 
   // --- Statistik ---
   let statBereich = "woche", rueckWoche = null, statAlles = false;
-  const statGewaehlt = { training: "", ernaehrung: "kcal" };
+  const statGewaehlt = { training: "", ernaehrung: "kcal", cardio: "woche" };
   const kurzDatum = d => datumSchoen(d).slice(0, 6);
   const schnitt = werte => werte.length ? werte.reduce((a, b) => a + b, 0) / werte.length : null;
 
@@ -3456,7 +3456,7 @@
   }
 
   // Punkte: [{ datum, wert }]. Beschriftet werden nur Anfang und Ende, der Rest steht in der Tabelle.
-  function statBildZeichnen(punkte, { text, spanne, name }) {
+  function statBildZeichnen(punkte, { text, spanne, name, datum = kurzDatum }) {
     const B = 326, H = 150, boden = H - 24, n = punkte.length, svg = el("statBild");
     svg.toggleAttribute("hidden", !n);
     if (!n) return;
@@ -3469,12 +3469,26 @@
     bild = `<path class="raster" d="M0 ${boden}H${B}"/>`;
     if (n > 1) bild += `<polygon class="flaeche" points="${X(0)},${boden} ${p.join(" ")} ${X(n - 1)},${boden}"/><polyline points="${p.join(" ")}"/>`;
     bild += punkte.map((w, i) => n > 16 && i && i < n - 1 ? "" : `<circle cx="${X(i)}" cy="${Y(w.wert)}" r="4.5"/>`).join("");
-    if (n < 2) bild += `<text class="wert" x="${B / 2}" y="${Y(a.wert) - 12}">${text(a.wert)}</text><text x="${B / 2}" y="${H - 6}">${kurzDatum(a.datum)}</text>`;
+    if (n < 2) bild += `<text class="wert" x="${B / 2}" y="${Y(a.wert) - 12}">${text(a.wert)}</text><text x="${B / 2}" y="${H - 6}">${datum(a.datum)}</text>`;
     else bild += `<text class="wert links" x="${X(0)}" y="${Y(a.wert) + (punkte[1].wert > a.wert ? 20 : -12)}">${text(a.wert)}</text><text class="wert rechts" x="${B}" y="${Y(z.wert) + (punkte[n - 2].wert > z.wert ? 20 : -12)}">${text(z.wert)}</text>`
-      + `<text class="links" x="0" y="${H - 6}">${kurzDatum(a.datum)}</text><text class="rechts" x="${B}" y="${H - 6}">${kurzDatum(z.datum)}</text>`;
+      + `<text class="links" x="0" y="${H - 6}">${datum(a.datum)}</text><text class="rechts" x="${B}" y="${H - 6}">${datum(z.datum)}</text>`;
     svg.setAttribute("viewBox", `0 0 ${B} ${H}`);
-    svg.setAttribute("aria-label", `Diagramm: ${name}, von ${text(a.wert)} am ${kurzDatum(a.datum)} bis ${text(z.wert)} am ${kurzDatum(z.datum)}`);
+    svg.setAttribute("aria-label", `Diagramm: ${name}, von ${text(a.wert)} am ${datum(a.datum)} bis ${text(z.wert)} am ${datum(z.datum)}`);
     svg.innerHTML = bild;
+  }
+
+  // Schritte dieser Woche: sieben Balken von Montag bis Sonntag, heute ist heller
+  function schritteWocheZeichnen(punkte) {
+    const B = 326, H = 170, boden = H - 24, platz = B / 7, breit = 28, svg = el("statBild"), heute = heuteAlsText();
+    svg.toggleAttribute("hidden", !punkte.length);
+    if (!punkte.length) return;
+    const max = Math.max(...punkte.map(p => p.wert)), kurzTag = p => WOCHENTAGE[wochentag(p.datum)].slice(0, 2);
+    svg.setAttribute("viewBox", `0 0 ${B} ${H}`);
+    svg.setAttribute("aria-label", `Balkendiagramm: Schritte diese Woche. ${punkte.filter(p => p.wert).map(p => `${kurzTag(p)} ${zahl(p.wert)}`).join(", ")}.`);
+    svg.innerHTML = `<path class="raster" d="M0 ${boden}H${B}"/>` + punkte.map((p, i) => {
+      const x = i * platz + platz / 2, h = Math.max(p.wert / max * (boden - 24), 1), r = Math.min(5, h);
+      return (p.wert ? `<path class="saeule${p.datum === heute ? " heute" : ""}" d="M${x - breit / 2} ${boden}v${r - h}q0-${r} ${r}-${r}h${breit - 2 * r}q${r} 0 ${r} ${r}v${h - r}z"/><text class="klein" x="${x}" y="${boden - h - 7}">${zahl(p.wert)}</text>` : "") + `<text x="${x}" y="${H - 6}">${kurzTag(p)}</text>`;
+    }).join("");
   }
 
   // Ein Balken pro Tag, Tage ohne Eintrag bleiben leer
@@ -3545,17 +3559,34 @@
     }
 
     if (statBereich === "cardio") {
-      optionen([], "");
-      const tageMit = Object.keys(tage).filter(d => tage[d].schritte && d <= heute).sort(), fertig = tageMit.filter(d => d < heute);
-      const neu = fertig.length ? wochenWerte(montag(fertig.at(-1))) : null, ab = plusTage(heute, -14);
-      if (neu) zeigen(`${zahl(neu.schritte)} Schritte`, `im Schnitt pro Tag ${wannWoche(neu)}`, "Schritte pro Tag, letzte 14 Tage");
-      else if (tageMit.length) zeigen(`${zahl(tage[heute].schritte)} Schritte`, "heute bisher. Ab morgen startet hier deine Linie.", "");
-      else zeigen("Noch keine Schritte", "Trag sie auf Home unter Schritte ein.", "");
-      const bild = fertig.filter(d => d >= ab);
-      if (neu && !bild.length) el("statAchse").textContent = "In den letzten 14 Tagen hast du keine Schritte eingetragen.";
-      statBildZeichnen(bild.map(d => ({ datum: d, wert: tage[d].schritte })), { text: v => zahl(v), spanne: 2000, name: "Schritte" });
-      kopf = ["Tag", "Datum", "Schritte"]; kurz = 7;
-      zeilen = tageMit.map(d => [d === heute ? "Heute" : WOCHENTAGE[wochentag(d)], kurzDatum(d), zahl(tage[d].schritte)]).reverse();
+      // Hauptansicht ist die aktuelle Woche. Längere Zeiträume wählst du oben aus, ab drei Monaten steht ein Punkt für eine Woche.
+      const RAEUME = { woche: "Diese Woche", monat: "Letzter Monat", viertel: "Letzte 3 Monate", halb: "Letztes halbes Jahr", jahr: "Letztes Jahr" }, WOCHEN = { viertel: 13, halb: 26, jahr: 52 };
+      const raum = statGewaehlt.cardio, hat = d => !!tagDaten(d).schritte, wert = d => tagDaten(d).schritte;
+      const tageMit = Object.keys(tage).filter(d => tage[d].schritte && d <= heute).sort();
+      const tagZeile = d => [d === heute ? "Heute" : WOCHENTAGE[wochentag(d)], kurzDatum(d), zahl(wert(d))];
+      optionen(tageMit.length ? Object.entries(RAEUME) : [], raum);
+      if (!tageMit.length) {
+        zeigen("Noch keine Schritte", "Trag sie auf Home unter Schritte ein.", "");
+        statBildZeichnen([], {});
+      } else if (raum === "woche") {
+        const alle = Array.from({ length: 7 }, (_, i) => plusTage(jetzt, i)), da = alle.filter(d => d <= heute && hat(d)), fertig = da.filter(d => d < heute);
+        if (fertig.length) zeigen(`${zahl(schnitt(fertig.map(wert)))} Schritte`, "im Schnitt pro Tag diese Woche", hat(heute) ? "Pro Tag, heute zählt ab morgen im Schnitt" : "Pro Tag");
+        else if (da.length) zeigen(`${zahl(wert(heute))} Schritte`, "heute bisher", "Pro Tag, heute zählt ab morgen im Schnitt");
+        else zeigen("Noch keine Schritte", "Diese Woche hast du noch keine Schritte eingetragen.", "");
+        schritteWocheZeichnen(da.length ? alle.map(d => ({ datum: d, wert: da.includes(d) ? wert(d) : 0 })) : []);
+        kopf = ["Tag", "Datum", "Schritte"]; kurz = 7;
+        zeilen = da.map(tagZeile).reverse();
+      } else {
+        const wochenweise = WOCHEN[raum], ab = wochenweise ? plusTage(jetzt, -7 * (wochenweise - 1)) : plusTage(heute, -30);
+        const fertig = tageMit.filter(d => d >= ab && d < heute), datum = d => raum === "jahr" ? `${kurzDatum(d)}${d.slice(2, 4)}` : kurzDatum(d);
+        const punkte = wochenweise ? [...new Set(fertig.map(montag))].map(m => ({ datum: m, wert: schnitt(fertig.filter(d => montag(d) === m).map(wert)) })) : fertig.map(d => ({ datum: d, wert: wert(d) }));
+        if (punkte.length) zeigen(`${zahl(schnitt(fertig.map(wert)))} Schritte`, `im Schnitt pro Tag, ${RAEUME[raum].replace("L", "l")}`, wochenweise ? "Schnitt pro Tag, ein Punkt pro Woche" : "Pro Tag, ohne heute");
+        else zeigen("Noch keine Werte", "Für diesen Zeitraum gibt es noch keinen fertigen Tag mit Schritten.", "");
+        statBildZeichnen(punkte, { text: v => zahl(v), spanne: 2000, name: "Schritte", datum });
+        const mehr = n => Math.abs(n) < .5 ? "gleich" : `${n > 0 ? "+" : "−"}${zahl(Math.abs(n))}`;
+        kopf = wochenweise ? ["Woche ab", "Schritte pro Tag", "Veränderung"] : ["Tag", "Datum", "Schritte"]; kurz = wochenweise ? 5 : 7;
+        zeilen = (wochenweise ? punkte.map((w, i) => [datum(w.datum), zahl(w.wert), i ? mehr(w.wert - punkte[i - 1].wert) : "Start"]) : fertig.map(tagZeile)).reverse();
+      }
     }
 
     tabelleFuellen("statTabelle", kopf, statAlles ? zeilen : zeilen.slice(0, kurz));
@@ -3570,7 +3601,7 @@
     if (statBereich === "woche") rueckblickAnzeigen(); else verlaufAnzeigen();
   }
   document.querySelectorAll("#statReiter button").forEach(k => k.addEventListener("click", () => {
-    statBereich = k.dataset.bereich; statAlles = false;
+    statBereich = k.dataset.bereich; statAlles = false; statGewaehlt.cardio = "woche";
     document.body.dataset.bereich = statBereich;
     statistikAnzeigen();
   }));
@@ -3628,7 +3659,7 @@
   }
   function ansichtZeigen(name) {
     if (name !== "training" && gewaehlterTag > heuteAlsText()) { gewaehlterTag = heuteAlsText(); werteUebernehmen(); }
-    if (name !== ansicht) mahlzeitOffen.clear();
+    if (name !== ansicht) { mahlzeitOffen.clear(); statGewaehlt.cardio = "woche"; }
     ansicht = name;
     titelAnzeigen();
     document.body.dataset.ansicht = name;
