@@ -398,8 +398,24 @@
   #uebungBild button svg { display: block; margin: auto; }
   #uebungVor { grid-area: 1 / 1; } #figur, #figurOhne { grid-area: 1 / 2; } #uebungNach { grid-area: 1 / 3; } /* bleibt auch ohne Pfeile in der Mitte */
   #figur { display: block; width: 100%; height: min(240px, 27vh); }
+  #uebungKarte { position: relative; }
+  #tauschKnopf { position: absolute; top: 10px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 0 14px; background: var(--feld); border: 1px solid var(--linie); color: var(--text); font-size: 14px; font-weight: 500; }
+  #tauschKnopf[hidden], #tauschZurueck[hidden] { display: none; }
+  #tauschKnopf .symbol { width: 18px; height: 18px; }
+  #tauschZurueck { display: inline; width: auto; min-height: 32px; margin: 0; padding: 0 6px; background: none; color: var(--akzent); font-size: 16px; font-weight: 500; }
+  #tauschListe { margin: 0 0 14px; padding: 0; list-style: none; }
+  #tauschListe li { padding: 0; }
+  #tauschListe button { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin: 0; padding: 0; background: none; border-radius: 0; color: var(--text); font-weight: 500; text-align: left; }
+  #tauschListe small { flex: none; color: var(--leise); font-size: 14px; font-weight: 400; }
+  #tauschSpaeter { min-height: 54px; margin-top: 12px; background: none; border: 1px solid var(--linie); color: var(--text); }
+  #tauschFehler:empty { display: none; }
   @media (max-height: 740px) { #kalender { margin: -8px 0 8px; } #figur { height: 16vh; } #figurMuskeln { display: none; } #uebungKarte { padding: 6px 8px 12px; } #punkte { margin-top: 8px; } }
-  @media (max-height: 600px) { #figur { height: 13vh; } #uebungKarte #punkte { display: none; } #uebungKarte { padding: 4px 8px 6px; } }
+  @media (max-height: 740px) {
+    #tauschKnopf { top: 6px; right: 6px; }
+    #uebungBild button { align-self: end; min-height: 44px; }
+    #tauschInfo { margin-top: 2px; }
+  }
+  @media (max-height: 600px) { #figur { height: 90px; } #tauschKnopf { width: 44px; padding: 0; justify-content: center; font-size: 0; gap: 0; } #uebungKarte #punkte { display: none; } #uebungKarte { padding: 4px 8px 6px; } }
   #figurOhne { width: 72px; height: min(150px, 18vh); margin: auto; color: var(--linie); }
   #uebungWahl { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: auto; max-width: 100%; min-height: 44px; padding: 0 12px; background: none; color: var(--text); font-size: 24px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
   #uebungWahl svg { flex: none; width: 20px; height: 20px; color: var(--leise); }
@@ -610,6 +626,7 @@
     </section>
     <div id="trainingInhalt">
   <section class="karte" id="uebungKarte">
+    <button type="button" id="tauschKnopf" aria-haspopup="dialog" aria-label="Übung tauschen" hidden><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/></svg>Tauschen</button>
     <div id="uebungBild">
       <button type="button" id="uebungVor" aria-label="Vorige Übung"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <svg id="figur" viewBox="0 0 200 186" role="img"></svg>
@@ -618,6 +635,7 @@
     </div>
     <button type="button" id="uebungWahl" aria-haspopup="dialog"><span id="uebungName"></span><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
     <p id="figurMuskeln"></p>
+    <p id="tauschInfo" hidden><span id="tauschStatt"></span> <button type="button" id="tauschZurueck">Rückgängig</button></p>
     <p id="notizAnzeige"></p>
     <div id="punkte" aria-hidden="true"></div>
   </section>
@@ -887,7 +905,6 @@
         <button type="button" id="wdhPlus" aria-label="Eine Wiederholung mehr">+</button>
       </div>
       <div class="zusatz">
-        <label class="chip"><input type="checkbox" id="aufwaermen">Aufwärmsatz</label>
         <button type="button" class="chip" id="notizKnopf" aria-expanded="false" aria-controls="notizFeld">Notiz</button>
       </div>
       <label id="notizFeld" hidden>Notiz zur Übung
@@ -899,6 +916,19 @@
   </dialog>
 
   <!-- Fenster von unten: Übung aussuchen -->
+  <dialog id="tauschDialog" class="blatt" aria-labelledby="tauschTitel">
+    <div class="blattinhalt">
+      <div class="blattkopf">
+        <div><h2 id="tauschTitel" tabindex="-1" autofocus></h2><p id="tauschText"></p></div>
+        <button type="button" class="blattZu" aria-label="Schließen"><svg class="symbol" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </div>
+      <ul id="tauschListe"></ul>
+      <select id="tauschAndere" aria-label="Andere Übung aussuchen"></select>
+      <button type="button" id="tauschSpaeter">Später machen</button>
+      <p id="tauschFehler" role="alert"></p>
+    </div>
+  </dialog>
+
   <dialog id="wahlDialog" class="blatt" aria-labelledby="wahlTitel">
     <div class="blattinhalt">
       <div class="blattkopf">
@@ -923,7 +953,6 @@
           <input id="satzWdh" inputmode="numeric" autocomplete="off" required>
         </label>
       </div>
-      <label class="haken"><input type="checkbox" id="satzAuf">Aufwärmsatz</label>
       <p id="satzFehler" role="alert"></p>
       <button type="submit">Speichern</button>
       <button type="button" id="satzLoeschen" class="zweit">Satz löschen</button>
@@ -1054,24 +1083,27 @@
   // --- Speicher: Alle Sätze liegen als Liste im Browser ---
   const SCHLUESSEL = "gymlog-saetze";
   let speicherLesbar = true;
+  let alteAufwaermsaetze = []; // von früher: bleiben gespeichert und im Backup, zählen und erscheinen aber nirgends
   let saetze = laden();
 
   function laden() {
     try {
       const liste = JSON.parse(localStorage.getItem(SCHLUESSEL) || "[]");
       if (!Array.isArray(liste)) throw new Error("Unerwartetes Format");
-      return liste;
+      alteAufwaermsaetze = liste.filter(s => s && s.auf);
+      return liste.filter(s => !(s && s.auf));
     } catch {
       speicherLesbar = false; // vorhandene Daten nicht überschreiben
       return [];
     }
   }
 
-  function sichern(neueListe) {
+  function sichern(neueListe, aufwaermen = alteAufwaermsaetze) {
     if (!speicherLesbar) return false;
     try {
-      localStorage.setItem(SCHLUESSEL, JSON.stringify(neueListe));
+      localStorage.setItem(SCHLUESSEL, JSON.stringify([...aufwaermen, ...neueListe]));
       saetze = neueListe;
+      alteAufwaermsaetze = aufwaermen;
       return true;
     } catch {
       return false;
@@ -1088,8 +1120,6 @@
   const datumSchoen = text => text.split("-").reverse().join(".");
   // Ohne Gewicht (z. B. Liegestütze) zeigen wir nur die Wiederholungen
   const satzText = s => s.gewicht ? `${s.gewicht.toLocaleString("de-DE")} kg × ${s.wdh}` : `${s.wdh} Wdh.`;
-
-  const satzLang = s => satzText(s) + (s.auf ? " (Aufwärmen)" : "");
 
   function zeile(text, klasse) {
     const li = document.createElement("li");
@@ -1116,8 +1146,6 @@
     const vorlage = letzte[heutige.length] || heutige.at(-1);
     el("gewicht").value = vorlage && vorlage.gewicht ? String(vorlage.gewicht).replace(".", ",") : "";
     el("wdh").value = vorlage ? vorlage.wdh : "";
-    const plan = aktiverPlan();
-    el("aufwaermen").checked = !!plan && planUebungen(plan).includes(el("uebung").value) && heutige.length < vorgabe(plan, el("uebung").value).auf;
     feldBreite();
   }
 
@@ -1140,14 +1168,15 @@
     const uebung = el("uebung").value, alle = saetze.filter(s => s.uebung === uebung);
     const heutige = alle.filter(s => s.datum === gewaehlterTag);
     const letztesDatum = alle.map(s => s.datum).filter(d => d < gewaehlterTag).sort().pop();
-    const plan = aktiverPlan(), liste = plan ? planUebungen(plan) : [], platz = liste.indexOf(uebung);
-    return { uebung, heutige, letzte: alle.filter(s => s.datum === letztesDatum), plan, liste, platz, v: platz >= 0 ? vorgabe(plan, uebung) : null };
+    const plan = aktiverPlan(), liste = plan ? tagesUebungen(plan) : [], platz = liste.indexOf(uebung);
+    return { uebung, heutige, letzte: alle.filter(s => s.datum === letztesDatum), plan, liste, platz, v: platz >= 0 ? tagesVorgabe(plan, uebung) : null };
   }
 
   function uebungKarteAnzeigen() {
     const { uebung, heutige, letzte, plan, liste, platz, v } = uebungsStand();
     const nr = heutige.length + 1, allesFertig = platz >= 0 && liste.every(n => fertig(plan, n));
     trainingKopfAnzeigen();
+    tauschAnzeigen();
     el("uebungName").textContent = uebung;
     el("uebungVor").hidden = el("uebungNach").hidden = el("uebung").options.length < 2;
     const notiz = (notizen[uebung] || "").trim();
@@ -1162,8 +1191,7 @@
     const anzahl = Math.max(heutige.length, v ? v.saetze : Math.max(letzte.length, nr));
     el("satzListe").replaceChildren(...Array.from({ length: anzahl }, (_, i) => {
       const li = document.createElement("li"), name = document.createElement("span"), wert = document.createElement("b"), satz = heutige[i];
-      const auf = satz ? satz.auf : v && i < v.auf;
-      name.textContent = `Satz ${i + 1}${auf ? ", Aufwärmen" : ""}`;
+      name.textContent = `Satz ${i + 1}`;
       if (!satz) {
         wert.style.fontWeight = 400;
         wert.textContent = letzte[i] ? `zuletzt ${satzText(letzte[i])}` : "offen";
@@ -1172,7 +1200,7 @@
       }
       const knopf = document.createElement("button");
       knopf.type = "button";
-      knopf.setAttribute("aria-label", `Satz ${i + 1}, ${satzLang(satz)}, ändern`);
+      knopf.setAttribute("aria-label", `Satz ${i + 1}, ${satzText(satz)}, ändern`);
       wert.textContent = satzText(satz);
       wert.insertAdjacentHTML("beforeend", STIFT);
       knopf.onclick = () => satzOeffnen(satz);
@@ -1246,7 +1274,7 @@
 
     // Fertige Übungen bekommen in der Auswahl einen Haken
     const plan = aktiverPlan();
-    for (const o of el("uebung").options) o.textContent = plan && planUebungen(plan).includes(o.value) && fertig(plan, o.value) ? `${o.value} ✓` : o.value;
+    for (const o of el("uebung").options) o.textContent = plan && tagesUebungen(plan).includes(o.value) && fertig(plan, o.value) ? `${o.value} ✓` : o.value;
 
     // Beim Eigengewicht ist das Gewicht freiwillig
     const eigen = istEigengewicht(uebung);
@@ -1264,7 +1292,7 @@
       ? `Letztes Training am ${datumSchoen(letztesDatum)}`
       : "Letztes Training";
     el("letztes").replaceChildren(...(letztesDatum
-      ? frueher.filter(s => s.datum === letztesDatum).map(s => zeile(satzLang(s)))
+      ? frueher.filter(s => s.datum === letztesDatum).map(s => zeile(satzText(s)))
       : [zeile(`Noch kein früheres Training mit ${uebung}.`, "leer")]));
 
     el("cardioKurz").textContent = tagDaten(heute).cardio.length || "";
@@ -1339,7 +1367,7 @@
   const PLANWAHL_SCHLUESSEL = "gymlog-planwahl";
   let letztePlanwahl = "";
   let plaene = []; // wird ganz unten beim Start geladen
-  let planEntwurf = []; // Übungen im Formular: { name, saetze, auf }
+  let planEntwurf = []; // Übungen im Formular: { name, saetze }
   let bearbeiteterPlan = null; // Name des Plans, den du gerade änderst
 
   function plaeneLaden() {
@@ -1352,22 +1380,130 @@
     }
   }
 
-  // Wie viele Sätze sind bei einer Übung geplant, und wie viele davon zum Aufwärmen?
-  const STANDARD = { saetze: 3, auf: 1 };
-  const vorgabe = (plan, name) => (plan.vorgaben && plan.vorgaben[name]) || STANDARD;
+  // Wie viele Sätze sind bei einer Übung geplant?
+  // Pläne von früher zählen in "auf" Aufwärmsätze mit, die gehen hier ab
+  const STANDARD = { saetze: 2 };
+  const vorgabe = (plan, name) => {
+    const v = plan.vorgaben && plan.vorgaben[name];
+    return v ? { saetze: Math.max(1, v.saetze - (v.auf || 0)) } : STANDARD;
+  };
   const planUebungen = plan => plan.uebungen.filter(name => uebungen.some(u => u.name === name));
+
+  // --- Heute tauschen: Gerät besetzt? Der Plan selbst bleibt, wie er ist ---
+  // Gespeichert in woche.tausch: { Datum: { statt: { "Bankdrücken": "Brustpresse" }, spaeter: ["Latzug"] } }
+  const objektOder = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  function tauschAm(datum) {
+    const t = objektOder(objektOder(woche.tausch)[datum]);
+    return { statt: objektOder(t.statt), spaeter: Array.isArray(t.spaeter) ? t.spaeter : [] };
+  }
+  function tauschSichern(neu) {
+    const ab = plusTage(heuteAlsText(), -60), alte = Object.entries(objektOder(woche.tausch)).filter(([d]) => d >= ab); // älter braucht es nicht
+    const { [gewaehlterTag]: weg, ...rest } = Object.fromEntries(alte);
+    const leer = !Object.keys(neu.statt).length && !neu.spaeter.length;
+    return wocheSichern({ ...woche, tausch: leer ? rest : { ...rest, [gewaehlterTag]: neu } });
+  }
+  // Die Übungen des Plans an diesem Tag: getauschte ersetzt, verschobene ans Ende
+  function tagesUebungen(plan) {
+    const { statt, spaeter } = tauschAm(gewaehlterTag), imPlan = planUebungen(plan);
+    const gibt = n => uebungen.some(u => u.name === n) && !imPlan.includes(n);
+    const liste = imPlan.map(n => Object.hasOwn(statt, n) && gibt(statt[n]) ? statt[n] : n);
+    return [...liste.filter(n => !spaeter.includes(n)), ...spaeter.filter((n, i) => liste.includes(n) && spaeter.indexOf(n) === i)];
+  }
+  // Für welche Übung aus dem Plan ist diese eingesprungen?
+  const stattUebung = (plan, name) => {
+    const { statt } = tauschAm(gewaehlterTag);
+    return planUebungen(plan).includes(name) ? undefined : planUebungen(plan).find(n => Object.hasOwn(statt, n) && statt[n] === name);
+  };
+  // Der Ersatz übernimmt die Sätze, die von der eigentlichen Übung noch offen sind
+  function tagesVorgabe(plan, name) {
+    const original = stattUebung(plan, name);
+    if (!original) return vorgabe(plan, name);
+    return { saetze: Math.max(1, vorgabe(plan, original).saetze - gemacht(original)) };
+  }
+  // Übungen mit demselben Hauptmuskel, die ähnlichsten zuerst. Ohne Figur zählt der Bereich.
+  function ersatzFuer(name, liste) {
+    const muskeln = u => MUSKELN[[u.figur, u.name].find(n => MUSKELN[n])] || [], ich = uebungen.find(u => u.name === name), meine = muskeln(ich);
+    const gemeinsam = u => { const m = muskeln(u), n = m.filter(x => meine.includes(x)).length; return n / (m.length + meine.length - n || 1); };
+    const andere = uebungen.filter(u => u.name !== name && !liste.includes(u.name));
+    const passt = u => meine.length && muskeln(u).length ? muskeln(u)[0] === meine[0] : u.bereich === ich.bereich;
+    let gut = andere.filter(passt);
+    if (gut.length < 2) gut = [...gut, ...andere.filter(u => !passt(u) && gemeinsam(u) > 0 && (muskeln(u).includes(meine[0]) || meine.includes(muskeln(u)[0])))];
+    const oft = u => saetze.some(s => s.uebung === u.name) ? 1 : 0;
+    gut = gut.sort((a, b) => gemeinsam(b) - gemeinsam(a) || oft(b) - oft(a)).slice(0, 5);
+    return { gut, rest: andere.filter(u => !gut.includes(u)) };
+  }
+  function tauschOeffnen() {
+    const { uebung, plan, liste } = uebungsStand(), { gut, rest } = ersatzFuer(uebung, plan.uebungen.concat(liste));
+    el("tauschTitel").textContent = `${uebung} tauschen`;
+    el("tauschText").textContent = `Nur für ${gewaehlterTag === heuteAlsText() ? "heute" : "diesen Tag"}, dein Plan bleibt gleich`;
+    el("tauschListe").replaceChildren(...gut.map(u => {
+      const li = document.createElement("li"), k = document.createElement("button"), n = document.createElement("span"), info = document.createElement("small");
+      const frueher = saetze.filter(s => s.uebung === u.name && s.datum < gewaehlterTag), tag = frueher.map(s => s.datum).sort().at(-1);
+      k.type = "button"; n.textContent = u.name;
+      info.textContent = tag ? `zuletzt ${satzText(frueher.find(s => s.datum === tag))}` : "noch nie gemacht";
+      k.append(n, info); k.onclick = () => tauschen(u.name); li.append(k);
+      return li;
+    }));
+    el("tauschAndere").replaceChildren(new Option(gut.length ? "Andere Übung" : "Übung aussuchen", ""), ...BEREICHE.map(b => [b, rest.filter(u => u.bereich === b)]).filter(([, l]) => l.length).map(([b, l]) => {
+      const g = document.createElement("optgroup"); g.label = b; g.append(...l.map(u => new Option(u.name, u.name))); return g;
+    }));
+    el("tauschAndere").hidden = !rest.length;
+    // Später machen geht nur, wenn danach noch etwas offen ist
+    el("tauschSpaeter").hidden = !liste.some(n => n !== uebung && !fertig(plan, n));
+    el("tauschFehler").textContent = "";
+    el("tauschDialog").showModal();
+    el("tauschDialog").scrollTop = 0;
+  }
+  function tauschFertig(ok, zeigen, text) {
+    if (!ok) { el("tauschFehler").textContent = "Speichern hat nicht geklappt."; return; }
+    if (el("tauschDialog").open) el("tauschDialog").close();
+    uebungenAnzeigen();
+    el("uebung").value = zeigen;
+    werteUebernehmen();
+    allesAnzeigen();
+    el("meldung").textContent = text;
+  }
+  function tauschen(neu) {
+    const { uebung, plan } = uebungsStand(), original = stattUebung(plan, uebung) || uebung, { statt, spaeter } = tauschAm(gewaehlterTag);
+    tauschFertig(tauschSichern({ statt: { ...statt, [original]: neu }, spaeter: spaeter.map(n => n === uebung ? neu : n) }), neu, "");
+  }
+  function tauschZurueck() {
+    const { uebung, plan } = uebungsStand(), original = stattUebung(plan, uebung), { statt: { [original]: weg, ...statt }, spaeter } = tauschAm(gewaehlterTag);
+    tauschFertig(tauschSichern({ statt, spaeter: spaeter.map(n => n === uebung ? original : n) }), original, "");
+  }
+  function spaeterMachen() {
+    const { uebung, plan } = uebungsStand(), weiter = naechsteUebung(plan, uebung), { statt, spaeter } = tauschAm(gewaehlterTag);
+    tauschFertig(tauschSichern({ statt, spaeter: [...spaeter.filter(n => n !== uebung), uebung] }), weiter, `${uebung} kommt zum Schluss.`);
+  }
+  function tauschAnzeigen() {
+    const { uebung, plan, platz, heutige } = uebungsStand(), original = platz >= 0 ? stattUebung(plan, uebung) : undefined;
+    // Hat der Ersatz schon Sätze, bleibt es dabei
+    el("tauschKnopf").hidden = platz < 0 || fertig(plan, uebung) || !!original && heutige.length > 0;
+    el("tauschInfo").hidden = !original;
+    el("figurMuskeln").hidden = !!original;
+    el("tauschStatt").textContent = original ? `${gewaehlterTag === heuteAlsText() ? "Heute statt" : "Statt"} ${original}` : "";
+    el("tauschZurueck").hidden = heutige.length > 0;
+  }
+
   const gemacht = name => saetze.filter(s => s.datum === gewaehlterTag && s.uebung === name).length;
-  const fertig = (plan, name) => gemacht(name) >= vorgabe(plan, name).saetze;
+  const fertig = (plan, name) => gemacht(name) >= tagesVorgabe(plan, name).saetze;
 
   // Nächste offene Übung im Plan, zuerst nach der aktuellen gesucht, dann von vorn
   function naechsteUebung(plan, name) {
-    const liste = planUebungen(plan), i = liste.indexOf(name);
+    const liste = tagesUebungen(plan), i = liste.indexOf(name);
     return [...liste.slice(i + 1), ...liste.slice(0, i + 1)].find(n => n !== name && !fertig(plan, n));
   }
   // Beim Start des Plans oder an einem anderen Tag: zur ersten offenen Übung
   function offeneUebungWaehlen() {
-    const plan = aktiverPlan(), offen = plan && planUebungen(plan).find(n => !fertig(plan, n));
+    tagesListeAbgleichen();
+    const plan = aktiverPlan(), offen = plan && tagesUebungen(plan).find(n => !fertig(plan, n));
     if (offen) el("uebung").value = offen;
+  }
+
+  function tagesListeAbgleichen() {
+    const plan = aktiverPlan(), liste = plan ? tagesUebungen(plan) : [];
+    if (!liste.length || liste.join("\n") === [...el("uebung").options].map(o => o.value).join("\n")) return;
+    uebungenAnzeigen();
   }
 
   function plaeneSichern(neueListe) {
@@ -1526,7 +1662,7 @@
   function tagesplanWaehlen() {
     const plan = planFuerTag(gewaehlterTag), gemachte = saetze.filter(s => s.datum === gewaehlterTag);
     if (!plan || !planUebungen(plan).length || el("plan").value === plan.name || selbstGewaehlt === gewaehlterTag) return;
-    if (gemachte.length && !gemachte.some(s => planUebungen(plan).includes(s.uebung))) return;
+    if (gemachte.length && !gemachte.some(s => tagesUebungen(plan).includes(s.uebung))) return;
     el("plan").value = plan.name;
     planwahlMerken();
     uebungenAnzeigen();
@@ -1567,7 +1703,7 @@
         return label;
       };
       kopf.append(titel, pfeil("↑", "oben", -1), pfeil("↓", "unten", 1));
-      felder.append(wahl("Sätze insgesamt", 1, 10, x.saetze, n => { x.saetze = n; x.auf = Math.min(x.auf, n); }), wahl("davon Aufwärmen", 0, Math.min(5, x.saetze), x.auf, n => { x.auf = n; }));
+      felder.append(wahl("Sätze", 1, 10, x.saetze, n => { x.saetze = n; }));
       li.append(kopf, felder);
       return li;
     }));
@@ -1649,7 +1785,7 @@
       return melden(`Einen Plan ${name} gibt es schon.`);
     }
     if (!planEntwurf.length) return melden("Bitte mindestens eine Übung anhaken.");
-    const neu = { name, uebungen: planEntwurf.map(x => x.name), vorgaben: Object.fromEntries(planEntwurf.map(x => [x.name, { saetze: x.saetze, auf: x.auf }])), ...(planTageWahl.length && { tage: planTageWahl }) };
+    const neu = { name, uebungen: planEntwurf.map(x => x.name), vorgaben: Object.fromEntries(planEntwurf.map(x => [x.name, { saetze: x.saetze, auf: 0 }])), ...(planTageWahl.length && { tage: planTageWahl }) };
     const alt = bearbeiteterPlan;
     const andere = p => p.tage ? { ...p, tage: p.tage.filter(i => !planTageWahl.includes(i)) } : p;
     const liste = alt ? plaene.map(p => p.name === alt ? neu : andere(p)) : [...plaene.map(andere), neu];
@@ -1680,13 +1816,18 @@
     const vorher = uebungen;
     if (!uebungenSichern(uebungen.map(u => u.name === alt ? { ...u, name: neu, figur: u.figur || alt } : u))) return uebungMelden("Umbenennen hat nicht geklappt.");
     // Auch die gespeicherten Sätze bekommen den neuen Namen
-    if (!sichern(saetze.map(s => s.uebung === alt ? { ...s, uebung: neu } : s))) {
+    const umbenannt = liste => liste.map(s => s.uebung === alt ? { ...s, uebung: neu } : s);
+    if (!sichern(umbenannt(saetze), umbenannt(alteAufwaermsaetze))) {
       uebungenSichern(vorher);
       return uebungMelden("Umbenennen hat nicht geklappt.");
     }
     plaeneSichern(plaene.map(p => ({ ...p, uebungen: p.uebungen.map(u => u === alt ? neu : u),
       ...(p.vorgaben && { vorgaben: Object.fromEntries(Object.entries(p.vorgaben).map(([u, w]) => [u === alt ? neu : u, w])) }) })));
     planEntwurf.forEach(x => { if (x.name === alt) x.name = neu; });
+    if (woche.tausch) {
+      const um = n => n === alt ? neu : n;
+      wocheSichern({ ...woche, tausch: Object.fromEntries(Object.entries(objektOder(woche.tausch)).map(([d, t]) => [d, { statt: Object.fromEntries(Object.entries(objektOder(objektOder(t).statt)).map(([a, b]) => [um(a), um(b)])), spaeter: Array.isArray(objektOder(t).spaeter) ? t.spaeter.map(um) : [] }])) });
+    }
     if (notizen[alt]) {
       const { [alt]: text, ...rest } = notizen;
       notizenSichern({ ...rest, [neu]: text });
@@ -1712,7 +1853,7 @@
 
     // Oben nur die Übungen des gewählten Plans zeigen
     const plan = aktiverPlan();
-    const imPlan = plan ? planUebungen(plan).map(name => ({ name })) : [];
+    const imPlan = plan ? tagesUebungen(plan).map(name => ({ name })) : [];
     const sichtbar = imPlan.length ? imPlan : uebungen;
     el("planHinweis").hidden = !(plan ? !imPlan.length : !plaene.length);
     el("planNeu2").hidden = !plaene.length; // vorher steht der Knopf im Hinweis
@@ -2215,7 +2356,7 @@
   if (!wochePruefen(woche)) {
     // Neu hier? Dann fragt die Seite im Training zuerst nach deinen Tagen (start: 1), danach kommt der Plan (start: 2).
     // Wer schon etwas eingetragen hat, behält die früheren Starttage.
-    let neuHier = !saetze.length && !Object.keys(tage).length;
+    let neuHier = !saetze.length && !alteAufwaermsaetze.length && !Object.keys(tage).length;
     try { neuHier = neuHier && !localStorage.getItem(PLAENE_SCHLUESSEL); } catch { /* Speicher nicht lesbar */ }
     woche = { tage: neuHier ? [] : [0, 2, 4], verschoben: {}, seit: heuteAlsText(), ...(neuHier && { start: 1 }) };
     wocheSichern(woche);
@@ -3330,9 +3471,9 @@
 
   // --- Kraft pro Übung ---
   // Geschätzte Maximalkraft: Gewicht × (1 + Wiederholungen ÷ 30). So zählt beides.
-  // Der beste Arbeitssatz pro Trainingstag. Training und Statistik rechnen beide hiermit.
+  // Der beste Satz pro Trainingstag. Training und Statistik rechnen beide hiermit.
   function besteSaetze(uebung) {
-    const arbeit = saetze.filter(s => s.uebung === uebung && !s.auf); // ohne Aufwärmsätze
+    const arbeit = saetze.filter(s => s.uebung === uebung);
     const mitGewicht = arbeit.some(s => s.gewicht > 0), eigen = istEigengewicht(uebung);
     // Bei Dips und Co. mit Zusatzgewicht hebst du dein Körpergewicht mit
     const koerper = eigen && mitGewicht ? letztesGewicht() || profil.gewicht || 75 : 0;
@@ -3352,7 +3493,7 @@
     el("kraftBild").style.display = beste.length ? "" : "none";
     el("kraftAchse").hidden = !beste.length;
     if (!beste.length) {
-      el("kraftText").textContent = "Noch keine Arbeitssätze. Nach deinem ersten Training mit dieser Übung startet hier deine Kurve.";
+      el("kraftText").textContent = "Noch keine Sätze. Nach deinem ersten Training mit dieser Übung startet hier deine Kurve.";
       return;
     }
     el("kraftAchse").textContent = mitGewicht ? `Geschätzte Maximalkraft in kg${koerper ? ", mit Körpergewicht" : ""}` : "Meiste Wiederholungen in einem Satz";
@@ -3409,7 +3550,7 @@
       start,
       trainings: alle.filter(trainiertAm).length,
       geplant: alle.filter(istTrainingstag).length,
-      saetze: saetze.filter(s => alle.includes(s.datum) && !s.auf).length,
+      saetze: saetze.filter(s => alle.includes(s.datum)).length,
       kcal: schnitt(mitEssen.map(t => summe(t.essen, "kcal"))),
       p: schnitt(mitEssen.map(t => summe(t.essen, "p"))),
       schritte: schnitt(vorbei.filter(t => t.schritte).map(t => t.schritte)),
@@ -3516,7 +3657,7 @@
 
     if (statBereich === "training") {
       // Die zuletzt trainierte Übung steht oben
-      const namen = [...new Set(saetze.filter(s => !s.auf).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0).map(s => s.uebung))];
+      const namen = [...new Set([...saetze].sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0).map(s => s.uebung))];
       if (!namen.includes(statGewaehlt.training)) statGewaehlt.training = namen[0] || "";
       optionen(namen.map(n => [n, n]), statGewaehlt.training);
       const { beste, wert, mitGewicht, koerper } = besteSaetze(statGewaehlt.training), bild = beste.slice(-30), neu = beste.at(-1), alt = bild[0];
@@ -3679,6 +3820,7 @@
 
   function allesAnzeigen() {
     if (ansicht === "training") tagesplanWaehlen();
+    tagesListeAbgleichen();
     wochenAnzeigen();
     tagesplanAnzeigen();
     wochentageAnzeigen();
@@ -3742,7 +3884,6 @@
     el("satzGewicht").value = satz.gewicht ? String(satz.gewicht).replace(".", ",") : "";
     el("satzGewicht").placeholder = "ohne";
     el("satzWdh").value = satz.wdh;
-    el("satzAuf").checked = !!satz.auf;
     el("satzFehler").textContent = "";
     el("satzDialog").showModal();
   }
@@ -3757,7 +3898,7 @@
     ereignis.preventDefault();
     const werte = eingabePruefen(el("satzGewicht").value, el("satzWdh").value, istEigengewicht(offenerSatz.uebung) || !offenerSatz.gewicht);
     if (werte.fehler) { el("satzFehler").textContent = werte.fehler; return; }
-    satzFertig(saetze.map(s => s === offenerSatz ? { ...s, ...werte, auf: el("satzAuf").checked } : s));
+    satzFertig(saetze.map(s => s === offenerSatz ? { ...s, ...werte } : s));
   });
   el("satzLoeschen").addEventListener("click", async () => {
     const satz = offenerSatz;
@@ -3766,7 +3907,7 @@
   el("satzAbbrechen").addEventListener("click", () => el("satzDialog").close());
 
   function satzZeile(satz) {
-    const li = zeile(`${satz.uebung}: ${satzLang(satz)}`);
+    const li = zeile(`${satz.uebung}: ${satzText(satz)}`);
     const knopf = document.createElement("button");
     knopf.type = "button";
     knopf.textContent = "Ändern";
@@ -3777,9 +3918,9 @@
   }
 
   el("saetzeLoeschen").addEventListener("click", async () => {
-    if (!saetze.length) { el("loeschMeldung").textContent = "Es sind keine Sätze gespeichert."; return; }
-    if (!await fragen(`Wirklich alle ${saetze.length} Sätze löschen? Ohne Backup kannst du das nicht rückgängig machen.`, "Alle löschen")) return;
-    el("loeschMeldung").textContent = sichern([]) ? "Alle Sätze gelöscht." : "Löschen hat nicht geklappt.";
+    if (!saetze.length && !alteAufwaermsaetze.length) { el("loeschMeldung").textContent = "Es sind keine Sätze gespeichert."; return; }
+    if (!await fragen(`Wirklich alle ${saetze.length + alteAufwaermsaetze.length} Sätze löschen? Ohne Backup kannst du das nicht rückgängig machen.`, "Alle löschen")) return;
+    el("loeschMeldung").textContent = sichern([], []) ? "Alle Sätze gelöscht." : "Löschen hat nicht geklappt.";
     werteUebernehmen();
     allesAnzeigen();
   });
@@ -3810,7 +3951,7 @@
 
   el("backupSpeichern").addEventListener("click", async () => {
     if (!speicherLesbar) { el("backupMeldung").textContent = "Der Speicher ist nicht lesbar, deshalb geht kein Backup."; return; }
-    const inhalt = JSON.stringify({ app: "gym-log", version: 2, datum: heuteAlsText(), saetze, uebungen, plaene, notizen, tage, ziele, profil, woche, produkte, liste: LISTEN_VERSION }, null, 1);
+    const inhalt = JSON.stringify({ app: "gym-log", version: 2, datum: heuteAlsText(), saetze: [...alteAufwaermsaetze, ...saetze], uebungen, plaene, notizen, tage, ziele, profil, woche, produkte, liste: LISTEN_VERSION }, null, 1);
     const datei = new File([inhalt], `gym-log-backup-${heuteAlsText()}.json`, { type: "application/json" });
     try {
       // Am Handy das Teilen-Menü nutzen, am Computer normal herunterladen
@@ -3897,13 +4038,13 @@
     const werte = eingabePruefen(el("gewicht").value, el("wdh").value, istEigengewicht(el("uebung").value));
     if (werte.fehler) { el("eintragFehler").textContent = werte.fehler; return; }
 
-    const satz = { datum: gewaehlterTag, uebung: el("uebung").value, ...werte, ...(el("aufwaermen").checked && { auf: true }) };
+    const satz = { datum: gewaehlterTag, uebung: el("uebung").value, ...werte };
     if (sichern([...saetze, satz])) {
       folgeMerken(satz.datum);
-      el("meldung").textContent = `Gespeichert: ${satz.uebung}, ${satzLang(satz)}`;
+      el("meldung").textContent = `Gespeichert: ${satz.uebung}, ${satzText(satz)}`;
       // Alle geplanten Sätze geschafft? Dann direkt zur nächsten offenen Übung
       const plan = aktiverPlan();
-      if (plan && planUebungen(plan).includes(satz.uebung) && fertig(plan, satz.uebung)) {
+      if (plan && tagesUebungen(plan).includes(satz.uebung) && fertig(plan, satz.uebung)) {
         const weiter = naechsteUebung(plan, satz.uebung);
         if (weiter) el("uebung").value = weiter;
         const punkt = el("meldung").textContent.endsWith(".") ? "" : ".";
@@ -3927,6 +4068,10 @@
   el("uebungVor").addEventListener("click", () => uebungBlaettern(-1));
   el("uebungNach").addEventListener("click", () => uebungBlaettern(1));
   el("uebungWahl").addEventListener("click", () => el("wahlDialog").showModal());
+  el("tauschKnopf").addEventListener("click", tauschOeffnen);
+  el("tauschAndere").addEventListener("change", () => { if (el("tauschAndere").value) tauschen(el("tauschAndere").value); });
+  el("tauschSpaeter").addEventListener("click", spaeterMachen);
+  el("tauschZurueck").addEventListener("click", tauschZurueck);
   el("wahlFertig").addEventListener("click", () => el("wahlDialog").close());
   el("eintragen").addEventListener("click", eintragOeffnen);
   el("gewichtMinus").addEventListener("click", () => stufe("gewicht", -gewichtSchritt(feldZahl("gewicht"), -1), 0));
