@@ -217,6 +217,16 @@
   #heuteKarte { background: radial-gradient(90% 120% at 100% 0, #1f5b47, transparent), linear-gradient(var(--karte-oben), var(--karte)); }
   #heuteKarte h3 { margin: 0; font-size: 21px; }
   #heuteKarte p { margin: 4px 0 18px; color: var(--leise); }
+  /* Ruhetag: ruhige Karte ohne Farbe, der Knopf ist nur ein Angebot */
+  #heuteKarte.ruhe { background: linear-gradient(var(--karte-oben), var(--karte)); }
+  #heuteKarte.ruhe button { background: none; border: 1px solid var(--linie); color: var(--text); box-shadow: none; }
+  #folgeListe { margin: 0 0 12px; padding: 0; list-style: none; }
+  #folgeListe li { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+  #folgeListe b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  #folgeListe button { flex: none; width: auto; min-height: 44px; margin: 0; padding: 0 12px; background: none; border: 1px solid transparent; color: var(--leise); font-size: 14px; }
+  #folgeListe [aria-pressed="true"] { border-color: var(--akzent); color: var(--akzent); }
+  #folgeInfo { margin: 12px 0 0; }
+  #folgeInfo:empty { display: none; }
   #zielKarte { margin-bottom: 12px; }
   #zielKarte h3 { margin: 0; }
   .zielkopf { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 12px; }
@@ -639,8 +649,8 @@
     <button type="button" id="figurKnopf" class="zweit">Pause</button>
   </details>
 
-  <details id="tagKarte">
-    <summary><span id="tagTitel">Heute</span> <b id="tagKurz"></b></summary>
+  <details id="tagKarte" hidden>
+    <summary><span id="tagTitel">Weitere Sätze</span> <b id="tagKurz"></b></summary>
     <ul id="heute"></ul>
   </details>
 
@@ -765,9 +775,11 @@
       <label>Name
         <input id="planName" autocomplete="off" maxlength="40" placeholder="z. B. Oberkörper" required>
       </label>
+      <div id="planTageBereich">
       <p class="feldname" id="planTageName">Trainingstage für diesen Plan (freiwillig)</p>
       <div id="planTage" class="wochentage" role="group" aria-labelledby="planTageName"></div>
       <p id="planTageInfo" role="status"></p>
+      </div>
       <div id="planUebungen"></div>
       <h3>Reihenfolge und Sätze</h3>
       <p id="planLeer">Hak oben Übungen an. Hier legst du dann fest, in welcher Reihenfolge und mit wie vielen Sätzen du trainierst.</p>
@@ -775,6 +787,15 @@
       <button type="submit">Plan speichern</button>
       <button type="button" id="planAbbrechen" class="zweit" hidden>Abbrechen</button>
     </form>
+  </details>
+
+  <details id="folgeKarte" hidden>
+    <summary>Pläne im Wechsel</summary>
+    <p>Freiwillig: Leg fest, in welcher Reihenfolge deine Pläne dran sind. Fällt ein Training aus, kommt es beim nächsten Mal.</p>
+    <ol id="folgeListe"></ol>
+    <select id="folgeDazu" aria-label="Plan zum Wechsel hinzufügen"></select>
+    <p id="folgeInfo" class="leer"></p>
+    <p id="folgeMeldung" role="status"></p>
   </details>
 
   <details id="uebungBereich">
@@ -1246,16 +1267,15 @@
       ? frueher.filter(s => s.datum === letztesDatum).map(s => zeile(satzLang(s)))
       : [zeile(`Noch kein früheres Training mit ${uebung}.`, "leer")]));
 
-    el("tagTitel").textContent = heute === heuteAlsText() ? "Heute" : `Sätze am ${datumSchoen(heute)}`;
     el("cardioKurz").textContent = tagDaten(heute).cardio.length || "";
     el("cardioListe").replaceChildren(...tagDaten(heute).cardio.map(c => aktionsZeile(cardioText(c), c.art, () => cardioEingeben(c))));
 
-    // Heute: alle Sätze, der neueste oben
-    const heutige = saetze.filter(s => s.datum === heute).reverse();
-    el("tagKurz").textContent = heutige.length ? `${heutige.length} ${heutige.length === 1 ? "Satz" : "Sätze"}` : "";
-    el("heute").replaceChildren(...(heutige.length
-      ? heutige.map(satzZeile)
-      : [zeile("Noch kein Satz gespeichert.", "leer")]));
+    // Sätze von Übungen, die du oben gerade nicht auswählen kannst (z. B. nicht in diesem Plan)
+    const waehlbar = new Set([...el("uebung").options].map(o => o.value));
+    const weitere = saetze.filter(s => s.datum === heute && !waehlbar.has(s.uebung)).reverse();
+    el("tagKarte").hidden = !weitere.length;
+    el("tagKurz").textContent = weitere.length ? `${weitere.length} ${weitere.length === 1 ? "Satz" : "Sätze"}` : "";
+    el("heute").replaceChildren(...weitere.map(satzZeile));
     uebungKarteAnzeigen();
   }
 
@@ -1375,9 +1395,10 @@
   }
 
   function planListeAnzeigen() {
+    folgeAnzeigen();
     el("planListe").replaceChildren(...plaene.map(plan => {
       const anzahl = plan.uebungen.filter(name => uebungen.some(u => u.name === name)).length;
-      const li = zeile(`${plan.name} (${anzahl})${(plan.tage || []).length ? ` ${plan.tage.map(i => WOCHENTAGE[i].slice(0, 2)).join(", ")}` : ""}`);
+      const li = zeile(`${plan.name} (${anzahl})${!folgeLesen() && (plan.tage || []).length ? ` ${plan.tage.map(i => WOCHENTAGE[i].slice(0, 2)).join(", ")}` : ""}`);
       for (const [text, aktion] of [["Ändern", planOeffnen], ["Löschen", planLoeschen]]) {
         const knopf = document.createElement("button");
         knopf.type = "button";
@@ -1406,9 +1427,98 @@
   }
   // Der Plan für ein Datum. Ein verschobenes Training nimmt seinen Plan mit.
   function planFuerTag(datum) {
+    const folge = folgeLesen();
+    if (folge) { const i = folgeStelle(datum); return i === null ? undefined : plaene.find(p => p.name === folge.plaene[i]); }
     const von = herkunft(datum), tag = wochentag(von && !von.startsWith("+") ? von : datum);
     return plaene.find(p => (p.tage || []).includes(tag));
   }
+
+  // --- Pläne im Wechsel (freiwillig) ---
+  // Eine feste Reihenfolge, z. B. Tag 1, 2, 3, 2, 1, 2. Nach jedem Training ist der nächste Plan dran, egal an welchem Wochentag.
+  // Gespeichert in woche.folge: plaene = Namen, von = Stelle, mit der es am Tag "ab" losgeht, gemacht = { Datum: Stelle }.
+  function folgeLesen() {
+    const f = woche.folge;
+    return f && Array.isArray(f.plaene) && f.plaene.length && f.plaene.every(n => plaene.some(p => p.name === n))
+      && Number.isInteger(f.von) && f.von >= 0 && f.von < f.plaene.length && typeof f.ab === "string" && f.gemacht && typeof f.gemacht === "object" ? f : null;
+  }
+  // Welche Stelle der Reihenfolge gehört zu diesem Tag? null = der Wechsel galt da noch nicht.
+  // Ohne "selbst" zählt ein Eintrag an diesem Tag nicht mit.
+  function folgeStelle(datum, selbst = true) {
+    const f = folgeLesen(), n = f.plaene.length, heute = heuteAlsText();
+    const mitSatz = new Set(saetze.map(s => s.datum)); // gelöschte Trainings zählen nicht
+    const gemacht = Object.keys(f.gemacht).filter(d => mitSatz.has(d) && d >= f.ab && Number.isInteger(f.gemacht[d]) && f.gemacht[d] >= 0 && f.gemacht[d] < n).sort();
+    if (selbst && gemacht.includes(datum)) return f.gemacht[datum];
+    if (datum < f.ab) return null;
+    const letztes = gemacht.filter(d => d < datum).at(-1);
+    let stelle = letztes === undefined ? f.von : f.gemacht[letztes] + 1;
+    // In der Zukunft rückt jeder geplante Trainingstag dazwischen eins weiter
+    for (let d = heute; d < datum; d = plusTage(d, 1)) if (d >= f.ab && istTrainingstag(d) && !trainiertAm(d)) stelle++;
+    return stelle % n;
+  }
+  // Nach dem Speichern eines Satzes: Welche Stelle war das? Bei einem anderen Plan geht es ab dem nächsten Vorkommen weiter.
+  function folgeMerken(datum) {
+    const f = folgeLesen(), plan = aktiverPlan();
+    if (!f || !plan || datum < f.ab) return;
+    if (f.plaene[folgeStelle(datum)] === plan.name && datum in f.gemacht) return;
+    const start = folgeStelle(datum, false), n = f.plaene.length;
+    const i = f.plaene.map((_, k) => (start + k) % n).find(k => f.plaene[k] === plan.name);
+    if (i !== undefined) wocheSichern({ ...woche, folge: { ...f, gemacht: { ...f.gemacht, [datum]: i } } });
+  }
+  function folgeNaechste() {
+    const f = folgeLesen(), heute = heuteAlsText();
+    if (!f) return 0;
+    const i = folgeStelle(heute);
+    return i === null ? f.von : heute in f.gemacht && saetze.some(s => s.datum === heute) ? (i + 1) % f.plaene.length : i;
+  }
+  function folgeSetzen(liste, von) {
+    const { folge, ...rest } = woche, heute = heuteAlsText();
+    const ab = saetze.some(s => s.datum === heute) ? plusTage(heute, 1) : heute; // heute schon trainiert? Dann gilt es ab morgen.
+    return wocheSichern(liste.length ? { ...rest, folge: { plaene: liste, von: von % liste.length, ab, gemacht: {} } } : rest);
+  }
+  function folgeOhneStelle(i) {
+    const naechste = folgeNaechste();
+    return folgeSetzen(woche.folge.plaene.filter((_, k) => k !== i), i < naechste ? naechste - 1 : naechste);
+  }
+  // Ein gelöschter Plan verschwindet auch aus dem Wechsel
+  function folgeOhne(name) {
+    if (!woche.folge || !Array.isArray(woche.folge.plaene) || !woche.folge.plaene.includes(name)) return;
+    const alt = woche.folge.plaene, i = Number.isInteger(woche.folge.von) ? naechsteVorLoeschen : 0;
+    folgeSetzen(alt.filter(n => n !== name), alt.slice(0, i).filter(n => n !== name).length);
+  }
+  let naechsteVorLoeschen = 0; // merkt sich beim Löschen die Stelle, solange es den Plan noch gibt
+
+  function folgeAnzeigen() {
+    const f = folgeLesen(), liste = f ? f.plaene : [], naechste = folgeNaechste();
+    el("folgeKarte").hidden = plaene.length < 2 && !f;
+    el("planTageBereich").hidden = !!f; // im Wechsel haben Pläne keine festen Tage
+    const aendern = ok => { el("folgeMeldung").textContent = ok ? "" : "Speichern hat nicht geklappt."; planListeAnzeigen(); allesAnzeigen(); };
+    el("folgeListe").replaceChildren(...liste.map((name, i) => {
+      const li = document.createElement("li"), titel = document.createElement("b"), dran = document.createElement("button"), weg = document.createElement("button");
+      titel.textContent = `${i + 1}. ${name}`;
+      dran.type = weg.type = "button";
+      dran.textContent = i === naechste ? "Als Nächstes" : "Hier weiter";
+      dran.setAttribute("aria-pressed", i === naechste);
+      dran.setAttribute("aria-label", `Stelle ${i + 1}, ${name}, ist als Nächstes dran`);
+      dran.onclick = () => { if (i !== naechste) aendern(folgeSetzen(liste, i)); };
+      weg.textContent = "✕";
+      weg.setAttribute("aria-label", `Stelle ${i + 1}, ${name}, entfernen`);
+      weg.onclick = () => aendern(folgeOhneStelle(i));
+      li.append(titel, dran, weg);
+      return li;
+    }));
+    el("folgeDazu").replaceChildren(new Option(liste.length ? "+ Plan anhängen" : "+ Ersten Plan aussuchen", ""), ...plaene.map(p => new Option(p.name, p.name)));
+    el("folgeDazu").onchange = () => { const name = el("folgeDazu").value; if (name) aendern(folgeSetzen([...liste, name], naechste)); };
+    const proWoche = woche.tage.length, wochen = proWoche ? liste.length / proWoche : 0;
+    el("folgeInfo").textContent = !liste.length ? "" : Number.isInteger(wochen) ? `Bei ${proWoche} ${proWoche === 1 ? "Trainingstag" : "Trainingstagen"} pro Woche dauert eine Runde ${wochen} ${wochen === 1 ? "Woche" : "Wochen"}. Danach geht es von vorn los.` : "Danach geht es von vorn los.";
+  }
+  // Trainingstage, die nur durch einen Plan dazukamen (woche.vonPlan), gehen mit ihm auch wieder weg
+  function trainingstageAbgleichen(dazu) {
+    const belegt = plaene.flatMap(p => p.tage || []), von = Array.isArray(woche.vonPlan) ? woche.vonPlan : [];
+    const weg = von.filter(i => !belegt.includes(i) && woche.tage.includes(i));
+    if (dazu.length || weg.length) wocheSichern({ ...woche, tage: [...woche.tage.filter(i => !weg.includes(i)), ...dazu].sort(), vonPlan: [...von.filter(i => belegt.includes(i)), ...dazu] });
+    return weg;
+  }
+
   const PLANTAG_SCHLUESSEL = "gymlog-planwahl-tag"; // an diesem Tag hast du selbst einen Plan ausgesucht
   let selbstGewaehlt = "";
   try { selbstGewaehlt = localStorage.getItem(PLANTAG_SCHLUESSEL) || ""; } catch { /* nur Komfort */ }
@@ -1517,12 +1627,15 @@
 
   async function planLoeschen(plan) {
     if (!await fragen(`Plan ${plan.name} löschen? Übungen und Sätze bleiben erhalten.`, "Plan löschen")) return;
+    naechsteVorLoeschen = folgeNaechste();
     const ok = plaeneSichern(plaene.filter(p => p.name !== plan.name));
+    if (ok) { folgeOhne(plan.name); trainingstageAbgleichen([]); }
     el("planMeldung").textContent = ok ? `Plan ${plan.name} gelöscht.` : "Löschen hat nicht geklappt.";
     if (ok && bearbeiteterPlan === plan.name) planFormularZeigen();
     planwahlAnzeigen();
     planwahlMerken();
     uebungenAnzeigen();
+    allesAnzeigen();
   }
 
   el("planAbbrechen").addEventListener("click", () => planFormularZeigen());
@@ -1540,9 +1653,11 @@
     const alt = bearbeiteterPlan;
     const andere = p => p.tage ? { ...p, tage: p.tage.filter(i => !planTageWahl.includes(i)) } : p;
     const liste = alt ? plaene.map(p => p.name === alt ? neu : andere(p)) : [...plaene.map(andere), neu];
-    // Neue Plantage sind auch Trainingstage, sonst passt der Kalender nicht
-    const dazu = planTageWahl.filter(i => !woche.tage.includes(i));
+    // Neue Plantage sind auch Trainingstage, sonst passt der Kalender nicht. Im Wechsel zählen Plantage nicht.
+    const dazu = folgeLesen() ? [] : planTageWahl.filter(i => !woche.tage.includes(i));
     if (!plaeneSichern(liste)) return melden("Speichern hat nicht geklappt.");
+    if (alt && alt !== name && woche.folge && Array.isArray(woche.folge.plaene)) wocheSichern({ ...woche, folge: { ...woche.folge, plaene: woche.folge.plaene.map(n => n === alt ? name : n) } });
+    const weg = trainingstageAbgleichen(dazu);
     // Ein neuer Plan wird gleich ausgewählt
     planwahlAnzeigen(!alt || el("plan").value === alt ? name : undefined);
     planwahlMerken();
@@ -1551,8 +1666,8 @@
     offeneUebungWaehlen();
     werteUebernehmen();
     anzeigen();
-    if (dazu.length && wocheSichern({ ...woche, tage: [...woche.tage, ...dazu].sort() })) allesAnzeigen();
-    melden(`Plan ${name} gespeichert.${dazu.length ? ` Neuer Trainingstag: ${dazu.map(i => WOCHENTAGE[i]).join(", ")}.` : ""}`);
+    allesAnzeigen();
+    melden(`Plan ${name} gespeichert.${dazu.length ? ` Neuer Trainingstag: ${dazu.map(i => WOCHENTAGE[i]).join(", ")}.` : ""}${weg.length ? ` Kein Trainingstag mehr: ${weg.map(i => WOCHENTAGE[i]).join(", ")}.` : ""}`);
     if (woche.start === 2 && startFertig()) { ansichtZeigen("training"); el("meldung").textContent = `Plan ${name} gespeichert. Los geht’s!`; }
   });
 
@@ -2203,7 +2318,7 @@
       k.setAttribute("aria-pressed", woche.tage.includes(i));
       k.onclick = () => {
         const tageNeu = woche.tage.includes(i) ? woche.tage.filter(n => n !== i) : [...woche.tage, i].sort();
-        if (wocheSichern({ ...woche, tage: tageNeu, ...(woche.start === 1 && { start: 2 }) })) allesAnzeigen();
+        if (wocheSichern({ ...woche, tage: tageNeu, vonPlan: (Array.isArray(woche.vonPlan) ? woche.vonPlan : []).filter(n => n !== i), ...(woche.start === 1 && { start: 2 }) })) allesAnzeigen();
       };
       return k;
     }));
@@ -2268,12 +2383,15 @@
     const heutige = saetze.filter(s => s.datum === heute), letzter = [...saetze.map(s => s.datum), ...Object.keys(tage).filter(d => tagDaten(d).cardio.length)].filter(d => d < heute).sort().at(-1);
     const dran = trainiertAm(heute);
     const n = new Set(heutige.map(s => s.uebung)).size;
-    el("heuteTitel").textContent = dran ? "Heute trainiert" : woche.start ? "Bereit für dein erstes Training?" : istTrainingstag(heute) ? "Heute ist Trainingstag" : woche.tage.length ? "Heute ist Ruhetag" : "Lust auf Training?";
-    const naechstes = naechstesTraining(plusTage(heute, 1));
+    const ruhe = !dran && !woche.start && !!woche.tage.length && !istTrainingstag(heute);
+    el("heuteKarte").classList.toggle("ruhe", ruhe);
+    el("heuteTitel").textContent = dran ? "Heute trainiert" : woche.start ? "Bereit für dein erstes Training?" : istTrainingstag(heute) ? "Heute ist Trainingstag" : ruhe ? "Heute ist Ruhetag" : "Lust auf Training?";
+    const naechstes = naechstesTraining(plusTage(heute, 1)), planName = d => { const p = planFuerTag(d); return p ? `, ${p.name}` : ""; };
     el("heuteText").textContent = dran
       ? [...(heutige.length ? [`${heutige.length} ${heutige.length === 1 ? "Satz" : "Sätze"}, ${n} ${n === 1 ? "Übung" : "Übungen"}`] : []), ...t.cardio.map(cardioText)].join(" · ")
       : woche.start ? "Such dir deine Tage aus und bau deinen Plan."
-      : !istTrainingstag(heute) && naechstes ? `Nächstes Training: ${tagName(naechstes)}`
+      : !istTrainingstag(heute) && naechstes ? `Nächstes Training: ${naechstes === plusTage(heute, 1) ? "morgen" : tagName(naechstes)}${planName(naechstes)}`
+      : planFuerTag(heute) ? `Dran ist: ${planFuerTag(heute).name}`
       : letzter ? `Zuletzt warst du am ${datumSchoen(letzter)} dran.` : "Trag deinen ersten Satz ein.";
     el("homeStart").textContent = dran ? "Weiter trainieren" : woche.start ? "Los geht’s" : istTrainingstag(heute) || !woche.tage.length ? "Training starten" : "Trotzdem trainieren";
   }
@@ -3533,6 +3651,7 @@
     wochenAnzeigen();
     tagesplanAnzeigen();
     wochentageAnzeigen();
+    planListeAnzeigen();
     anzeigen();
     homeAnzeigen();
     ernaehrungAnzeigen();
@@ -3749,6 +3868,7 @@
 
     const satz = { datum: gewaehlterTag, uebung: el("uebung").value, ...werte, ...(el("aufwaermen").checked && { auf: true }) };
     if (sichern([...saetze, satz])) {
+      folgeMerken(satz.datum);
       el("meldung").textContent = `Gespeichert: ${satz.uebung}, ${satzLang(satz)}`;
       // Alle geplanten Sätze geschafft? Dann direkt zur nächsten offenen Übung
       const plan = aktiverPlan();
