@@ -486,6 +486,28 @@
   #eintragFehler:empty { display: none; }
   .blatt [type="submit"], #wahlFertig { min-height: 58px; font-size: 18px; }
 
+  /* ----- Statistik: Sätze vergleichen ----- */
+  .reiter.zwei { grid-template-columns: 1fr 1fr; margin: 12px 0 0; }
+  .reiter[hidden] { display: none; }
+  #statArt:not([hidden]) + .gross { margin-top: 16px; }
+  #statistik td button { display: inline-flex; align-items: center; gap: 8px; width: auto; min-height: 44px; margin: -9px 0; padding: 0 8px 0 0; background: none; color: var(--text); font-weight: 400; }
+  #statistik td button::before { content: ""; width: 7px; height: 7px; border: solid var(--leise); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+  #statistik td button[aria-expanded="true"]::before { transform: rotate(135deg); }
+  #statTabelle .auf td { border-bottom: 0; font-weight: 700; }
+  #statTabelle .auf td button { font-weight: 700; }
+  #statTabelle tr.klappbar { cursor: pointer; }
+  #statistik .saetze { padding: 0 0 12px; }
+  #statistik .saetze table { background: var(--feld); border-radius: 14px; font-size: 14px; }
+  #statistik .saetze th, #statistik .saetze td { padding: 8px 0 8px 4px; font-weight: 400; white-space: nowrap; }
+  #statistik .saetze tr > :first-child { padding-left: 12px; }
+  #statistik .saetze tr > :last-child { padding-right: 12px; }
+  #statistik .saetze tr:last-child td { border-bottom: 0; }
+  #statistik .saetze td:last-child { white-space: pre-line; }
+  #statistik .saetze .neu { font-weight: 700; }
+  #statistik .saetze .davor { color: var(--leise); }
+  #statistik .saetze .besser { color: var(--akzent); font-weight: 700; }
+  #statistik .saetze .summe td { border-top: 1px solid var(--leise); }
+
   /* ----- Auswahl der Designs ----- */
   #designWahl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 10px; }
   #designWahl button { min-width: 0; min-height: 0; padding: 0; background: none; color: var(--leise); font-size: 14px; font-weight: 500; line-height: 1.3; border-radius: 16px; }
@@ -766,6 +788,10 @@
     </div>
     <section class="karte" id="statVerlauf">
       <select id="statWahl" aria-label="Was möchtest du sehen?"></select>
+      <div class="reiter zwei" id="statArt" role="group" aria-label="Was soll zählen?" hidden>
+        <button type="button" data-art="beste">Bester Satz</button>
+        <button type="button" data-art="alle">Alle Sätze</button>
+      </div>
       <p class="gross"><b id="statZahl"></b><small id="statInfo"></small></p>
       <p id="statAchse"></p>
       <svg class="kurve" id="statBild" role="img"></svg>
@@ -3541,8 +3567,13 @@
     const koerper = eigen && mitGewicht ? letztesGewicht() || profil.gewicht || 75 : 0;
     const wert = s => mitGewicht ? (s.gewicht + koerper) * (1 + s.wdh / 30) : s.wdh;
     const tageMit = [...new Set(arbeit.map(s => s.datum))].sort();
+    // Alles zusammen: Gewicht × Wiederholungen über alle Arbeitssätze, ohne Gewicht nur die Wiederholungen
+    const training = tageMit.map(datum => {
+      const liste = arbeit.filter(s => s.datum === datum);
+      return { datum, saetze: liste, gesamt: liste.reduce((a, s) => a + (mitGewicht ? (s.gewicht + koerper) * s.wdh : s.wdh), 0) };
+    });
     const beste = tageMit.map(datum => arbeit.filter(s => s.datum === datum).reduce((a, b) => wert(b) > wert(a) ? b : a));
-    return { beste, wert, mitGewicht, eigen, koerper };
+    return { beste, wert, mitGewicht, eigen, koerper, training };
   }
   function kraftAnzeigen() {
     const uebung = el("uebung").value, { beste, wert, mitGewicht, eigen, koerper } = besteSaetze(uebung);
@@ -3598,6 +3629,7 @@
   el("gewichtNeu").addEventListener("click", () => gewichtEingeben(gewaehlterTag));
 
   // --- Statistik ---
+  let statArt = "alle", statTag = null; // statTag: aufgeklappter Tag, null heißt der neueste
   let statBereich = "woche", rueckWoche = null, statAlles = false;
   const statGewaehlt = { training: "", ernaehrung: "kcal", cardio: "woche" };
   const kurzDatum = d => datumSchoen(d).slice(0, 6);
@@ -3710,6 +3742,59 @@
       + `<path class="raster" d="M0 ${boden}H${B}"/><text class="links" x="0" y="${H - 6}">${kurzDatum(punkte[0].datum)}</text><text class="rechts" x="${B}" y="${H - 6}">Heute</text>`;
   }
 
+  // Alle Sätze eines Tages neben denen vom Training davor
+  function satzVergleich(tag, davor, { mitGewicht, koerper }) {
+    const tabelle = document.createElement("table"), n = Math.max(tag.saetze.length, davor ? davor.saetze.length : 0);
+    const zeile = (art, werte, klassen = []) => {
+      const tr = document.createElement("tr");
+      tr.append(...werte.map((w, i) => { const z = document.createElement(art); z.textContent = w; if (klassen[i]) z.className = klassen[i]; return z; }));
+      return tr;
+    };
+    const plus = (x, e) => `${x > 0 ? "+" : "−"}${zahl(Math.abs(x), 2)} ${e}`;
+    tabelle.append(zeile("th", ["Satz", kurzDatum(tag.datum), ...(davor ? [kurzDatum(davor.datum), ""] : [])]));
+    for (let i = 0; i < n; i++) {
+      const a = tag.saetze[i], b = davor && davor.saetze[i];
+      let text = "", besser = false;
+      if (a && b) {
+        const kg = a.gewicht - b.gewicht, wdh = a.wdh - b.wdh;
+        text = [...(kg ? [plus(kg, "kg")] : []), ...(wdh ? [plus(wdh, "Wdh.")] : [])].join("\n") || "gleich";
+        besser = (a.gewicht + koerper || 1) * (1 + a.wdh / 30) > (b.gewicht + koerper || 1) * (1 + b.wdh / 30) + .001;
+      } else if (davor) { text = a ? "neu" : "fehlt"; besser = !!a; }
+      tabelle.append(zeile("td", [String(i + 1), a ? satzText(a) : "–", ...(davor ? [b ? satzText(b) : "–", text] : [])], ["", "neu", ...(davor ? ["davor", besser ? "besser" : ""] : [])]));
+    }
+    if (n > 1) {
+      const e = mitGewicht ? "kg" : "Wdh.", x = davor ? tag.gesamt - davor.gesamt : 0;
+      const tr = zeile("td", ["Alle", `${zahl(tag.gesamt)} ${e}`, ...(davor ? [`${zahl(davor.gesamt)} ${e}`, x ? plus(Math.round(x), e) : "gleich"] : [])], ["", "neu", ...(davor ? ["davor", x > 0 ? "besser" : ""] : [])]);
+      tr.className = "summe";
+      tabelle.append(tr);
+    }
+    return tabelle;
+  }
+  function tageAufklappbar() {
+    const daten = besteSaetze(statGewaehlt.training), liste = [...daten.training].reverse(), offen = statTag === null ? liste[0].datum : statTag;
+    [...el("statTabelle").querySelectorAll("tr")].slice(1).forEach((tr, i) => {
+      const tag = liste[i], k = document.createElement("button"), auf = tag.datum === offen, erste = tr.firstElementChild;
+      k.type = "button"; k.textContent = erste.textContent;
+      k.setAttribute("aria-expanded", auf);
+      k.setAttribute("aria-label", `Alle Sätze vom ${datumSchoen(tag.datum)}`);
+      erste.replaceChildren(k);
+      tr.classList.add("klappbar");
+      tr.onclick = () => {
+        statTag = auf ? "" : tag.datum;
+        verlaufAnzeigen();
+        const neu = el("statTabelle").querySelectorAll("tr.klappbar")[i];
+        if (neu) neu.querySelector("button").focus({ preventScroll: true });
+      };
+      if (!auf) return;
+      tr.classList.add("auf");
+      const mehr = document.createElement("tr"), zelle = document.createElement("td");
+      zelle.colSpan = 3; zelle.className = "saetze";
+      zelle.append(satzVergleich(tag, liste[i + 1], daten));
+      mehr.append(zelle);
+      tr.after(mehr);
+    });
+  }
+
   function verlaufAnzeigen() {
     const heute = heuteAlsText(), jetzt = montag(heute), wahl = el("statWahl");
     let zeilen = [], kopf = [], kurz = 5;
@@ -3722,7 +3807,7 @@
       const namen = [...new Set([...saetze].sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : 0).map(s => s.uebung))];
       if (!namen.includes(statGewaehlt.training)) statGewaehlt.training = namen[0] || "";
       optionen(namen.map(n => [n, n]), statGewaehlt.training);
-      const { beste, wert, mitGewicht, koerper } = besteSaetze(statGewaehlt.training), bild = beste.slice(-30), neu = beste.at(-1), alt = bild[0];
+      const { beste, wert, mitGewicht, koerper, training } = besteSaetze(statGewaehlt.training), bild = beste.slice(-30), neu = beste.at(-1), alt = bild[0];
       // Mit Gewicht zählt die geschätzte Maximalkraft, also Gewicht und Wiederholungen zusammen. Genauso rechnet "Fortschritt" im Training.
       const anders = (a, b) => {
         const x = mitGewicht ? (wert(a) / wert(b) - 1) * 100 : a.wdh - b.wdh;
@@ -3732,8 +3817,18 @@
       if (!neu) zeigen("Noch keine Sätze", "Nach deinem ersten Training siehst du hier deinen Fortschritt.", "");
       else zeigen(beste.length > 1 ? anders(neu, alt) : satzText(neu), beste.length > 1 ? `seit dem ${kurzDatum(alt.datum)}` : "Ab dem zweiten Training siehst du hier, was sich verändert.", mitGewicht ? `Geschätzte Maximalkraft aus Gewicht und Wiederholungen${koerper ? ", mit Körpergewicht" : ""}` : "Meiste Wiederholungen pro Training");
       statBildZeichnen(bild.map(s => ({ datum: s.datum, wert: wert(s) })), { text: v => `${zahl(v, 1)} ${mitGewicht ? "kg" : "Wdh."}`, spanne: mitGewicht ? 5 : 4, name: "Bester Satz" });
+      if (statArt === "alle" && neu) {
+        const einheit = mitGewicht ? "kg" : "Wdh.", teil = training.slice(-30), letztes = training.at(-1);
+        const mehr = (a, b) => { if (!b.gesamt) return a.gesamt ? "neu" : "gleich"; const x = (a.gesamt / b.gesamt - 1) * 100; return Math.abs(x) < .05 ? "gleich" : `${x > 0 ? "+" : "−"}${zahl(Math.abs(x), 1)} %`; };
+        zeigen(teil.length > 1 ? mehr(letztes, teil[0]) : `${zahl(letztes.gesamt)} ${einheit}`, teil.length > 1 ? `seit dem ${kurzDatum(teil[0].datum)}` : "Ab dem zweiten Training siehst du hier, was sich verändert.",
+          mitGewicht ? `Gesamtes Gewicht pro Training: Gewicht × Wiederholungen aller Sätze${koerper ? ", mit Körpergewicht" : ""}` : "Alle Wiederholungen pro Training");
+        statBildZeichnen(teil.map(t => ({ datum: t.datum, wert: t.gesamt })), { text: v => `${zahl(v)} ${einheit}`, spanne: mitGewicht ? 100 : 8, name: "Alle Sätze zusammen" });
+        kopf = ["Datum", "Gesamt", "Veränderung"];
+        zeilen = training.map((t, i) => [kurzDatum(t.datum), `${zahl(t.gesamt)} ${einheit}`, i ? mehr(t, training[i - 1]) : "Start"]).reverse();
+      } else {
       kopf = ["Datum", "Bester Satz", "Veränderung"];
       zeilen = beste.map((s, i) => [kurzDatum(s.datum), satzText(s), i ? anders(s, beste[i - 1]) : "Start"]).reverse();
+      }
     }
 
     if (statBereich === "ernaehrung") {
@@ -3793,6 +3888,9 @@
     }
 
     tabelleFuellen("statTabelle", kopf, statAlles ? zeilen : zeilen.slice(0, kurz));
+    el("statArt").hidden = statBereich !== "training" || !zeilen.length;
+    el("statArt").querySelectorAll("button").forEach(k => k.setAttribute("aria-pressed", k.dataset.art === statArt));
+    if (statBereich === "training" && zeilen.length) tageAufklappbar();
     el("statAlle").hidden = zeilen.length <= kurz;
     el("statAlle").textContent = statAlles ? "Weniger anzeigen" : "Alle anzeigen";
   }
@@ -3808,7 +3906,8 @@
     document.body.dataset.bereich = statBereich;
     statistikAnzeigen();
   }));
-  el("statWahl").addEventListener("change", () => { statGewaehlt[statBereich] = el("statWahl").value; statAlles = false; statistikAnzeigen(); });
+  el("statWahl").addEventListener("change", () => { statGewaehlt[statBereich] = el("statWahl").value; statAlles = false; statTag = null; statistikAnzeigen(); });
+  el("statArt").addEventListener("click", e => { const k = e.target.closest("[data-art]"); if (k) { statArt = k.dataset.art; statistikAnzeigen(); } });
   el("statAlle").addEventListener("click", () => { statAlles = !statAlles; statistikAnzeigen(); });
   const rueckBlaettern = n => { rueckWoche = plusTage(rueckWoche || montag(heuteAlsText()), n * 7); if (rueckWoche >= montag(heuteAlsText())) rueckWoche = null; statistikAnzeigen(); };
   el("rueckVor").addEventListener("click", () => rueckBlaettern(-1));
