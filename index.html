@@ -282,8 +282,7 @@
   #scanRahmen i { position: absolute; inset: 25% 6%; border: 3px solid var(--akzent); border-radius: 14px; }
   #mengeHinweis { margin: 0 0 12px; color: var(--leise); font-size: 15px; }
   #mengeHinweis:empty { display: none; }
-  #mengeKnoepfe { display: flex; gap: 6px; }
-  #mengeKnoepfe[hidden], #portionen[hidden], #portionArten[hidden] { display: none; }
+  #portionen[hidden], #portionArten[hidden] { display: none; }
   #portionen { margin-bottom: 14px; }
   #portionArten { display: flex; gap: 6px; margin-bottom: 10px; }
   #portionArten button { min-width: 0; min-height: 44px; padding: 0 6px; background: var(--feld); border: 1px solid var(--linie); color: var(--text); font-size: 15px; }
@@ -293,7 +292,16 @@
   .zaehler b, .zaehler small { display: block; }
   .zaehler b { font-size: 20px; }
   .zaehler small { color: var(--leise); font-size: 14px; }
-  #mengeKnoepfe button { min-width: 0; min-height: 44px; padding: 0 4px; background: var(--feld); border: 1px solid var(--linie); color: var(--text); font-size: 15px; }
+  .mengeZeile { display: flex; gap: 8px; margin: 6px 0 10px; }
+  .mengeZeile input { flex: 1; min-width: 0; margin: 0; }
+  .wahl { display: flex; flex: none; gap: 6px; }
+  .wahl button { width: auto; min-width: 52px; min-height: 48px; margin: 0; padding: 0 12px; background: var(--feld); border: 1px solid var(--linie); color: var(--text); font-size: 16px; }
+  .wahl [aria-pressed="true"] { background: var(--akzent); border-color: var(--akzent); color: var(--auf-akzent); }
+  #jeWahl { margin: 4px 0 14px; }
+  #jeWahl[hidden] { display: none; }
+  #jeWahl button { flex: 1; }
+  #mengeForm.selbst #jeWerte { padding: 0; border: 0; background: none; }
+  #mengeForm.selbst #jeWerte summary, #mengeForm.selbst .nurDetails { display: none; }
   #mengeErgebnis { margin: 16px 0; }
   #mengeErgebnis b { display: block; font-size: 30px; }
   #mengeErgebnis span { color: var(--leise); font-size: 15px; }
@@ -1024,24 +1032,32 @@
           <button type="button" class="rund" id="portionMehr" aria-label="Eine Portion mehr">+</button>
         </div>
       </div>
-      <label>Menge (g oder ml)
+      <label for="mengeGramm">Menge</label>
+      <div class="mengeZeile">
         <input id="mengeGramm" inputmode="decimal" autocomplete="off">
-      </label>
-      <div id="mengeKnoepfe"></div>
+        <div class="wahl" role="group" aria-label="Einheit">
+          <button type="button" id="einheitG">g</button>
+          <button type="button" id="einheitMl">ml</button>
+        </div>
+      </div>
+      <div id="jeWahl" class="wahl" role="group" aria-label="Wofür gelten die Werte?" hidden>
+        <button type="button" id="je100">Werte pro 100 g</button>
+        <button type="button" id="jeGanz">Ganze Menge</button>
+      </div>
       <p id="mengeErgebnis"><b id="mengeKcal"></b><span id="mengeMakros"></span></p>
       <details id="jeWerte">
-        <summary>Werte pro 100 g</summary>
-        <label>Name<input id="mengeName" autocomplete="off" maxlength="120"></label>
+        <summary id="jeTitel">Werte pro 100 g</summary>
+        <label id="mengeNameZeile">Name<input id="mengeName" autocomplete="off" maxlength="120"></label>
         <div class="paar">
           <label>Kalorien (kcal)<input id="je-kcal" inputmode="decimal" autocomplete="off"></label>
           <label>Eiweiß (g)<input id="je-p" inputmode="decimal" autocomplete="off"></label>
           <label>Kohlenhydrate (g)<input id="je-k" inputmode="decimal" autocomplete="off"></label>
           <label>Fett (g)<input id="je-f" inputmode="decimal" autocomplete="off"></label>
-          <label>Zucker (g)<input id="je-z" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
+          <label class="nurDetails">Zucker (g)<input id="je-z" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
           <label>davon Industriezucker (g)<input id="je-i" inputmode="decimal" autocomplete="off"></label>
-          <label>Ballaststoffe (g)<input id="je-b" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
-          <label>Gesättigte Fette (g)<input id="je-g" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
-          <label>Salz (g)<input id="je-s" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
+          <label class="nurDetails">Ballaststoffe (g)<input id="je-b" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
+          <label class="nurDetails">Gesättigte Fette (g)<input id="je-g" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
+          <label class="nurDetails">Salz (g)<input id="je-s" inputmode="decimal" autocomplete="off" placeholder="freiwillig"></label>
         </div>
       </details>
       <p id="mengeFehler" role="alert"></p>
@@ -2969,6 +2985,16 @@
     return treffer.sort((a, b) => b[0] - a[0]).slice(0, 30).map(t => t[1]);
   }
 
+  // "Gutes Land fettarme Milch": Die Liste kennt keine Marken, also vorn oder hinten Wörter weglassen
+  function ohneMarke(text) {
+    const w = text.split(/\s+/).filter(Boolean);
+    for (let n = w.length - 1; n > 0; n--) for (const [teil, weg] of [[w.slice(-n), w.slice(0, -n)], [w.slice(0, n), w.slice(n)]]) {
+      const t = teil.join(" ");
+      if (falten(t).length > 2 && blsSuchen(t).length) return { text: t, weg: weg.join(" ") };
+    }
+    return null;
+  }
+
   // Was du schon mal gegessen hast, das Häufigste zuerst
   function eigeneLebensmittel() {
     const alle = new Map();
@@ -3009,7 +3035,7 @@
     return li;
   }
   const ueberschrift = text => { const li = document.createElement("li"); li.className = "gruppe"; li.textContent = text; return li; };
-  const jeText = je => `${zahl(je.kcal)} kcal pro 100 g, ${zahl(je.p, 1)} g Eiweiß`;
+  const jeText = (je, e = "g") => `${zahl(je.kcal)} kcal pro 100 ${e}, ${zahl(je.p, 1)} g Eiweiß`;
 
   // --- Mahlzeit wiederholen ---
   let wdhZuletzt = null; // für "Rückgängig"
@@ -3067,26 +3093,28 @@
     // Kurze Wörter wie "Ei" müssen am Wortanfang stehen, sonst passt auch "Reis"
     const eigeneSuchen = t => {
       const worte = falten(t).split(/\s+/).filter(Boolean);
-      return eigeneLebensmittel().filter(e => worte.every(w => w.length < 3 ? ` ${falten(e.name)}`.search(new RegExp(`[^a-z0-9]${w.replace(/[^a-z0-9]/g, ".")}`)) >= 0 : falten(e.name).includes(w))).slice(0, t ? 5 : 20);
+      return eigeneLebensmittel().filter(e => worte.every(w => w.length < 3 ? ` ${falten(e.name)}`.search(new RegExp(`[^a-z0-9]${w.replace(/[^a-z0-9]/g, ".")}`)) >= 0 : wortFormen(w).some(x => falten(e.name).includes(x)))).slice(0, t ? 5 : 20);
     };
     let eigene = eigeneSuchen(text), gefunden = text ? blsSuchen(text) : [];
     if (text && !eigene.length && !gefunden.length) {
       const geraten = tippfehlerRaten(text);
+      const kurz = geraten ? null : ohneMarke(text);
+      if (kurz) { gefunden = blsSuchen(kurz.text).slice(0, 4); zeilen.push(ueberschrift(`„${kurz.weg}“ steht nicht in der Liste. Das passt am besten:`)); }
       if (geraten) { eigene = eigeneSuchen(geraten); gefunden = blsSuchen(geraten); zeilen.push(ueberschrift(`Nichts mit „${text}“ gefunden. Das ist ähnlich:`)); }
     }
     if (eigene.length) zeilen.push(ueberschrift("Schon mal gegessen"), ...eigene.map(e => trefferZeile(e.name, `${e.menge ? `${mengeText(e)}, ` : ""}${zahl(e.kcal)} kcal`, () => {
-      if (e.je) mengeOeffnen({ name: e.name, je: e.je, menge: e.menge, stueck: e.stueck });
+      if (e.je) mengeOeffnen({ name: e.name, je: e.je, menge: e.menge, ml: !!e.ml, stueck: e.stueck });
       else { el("essenDialog").close(); essenEingeben(essenMahlzeit, null, e); }
     })));
     if (text) {
-      if (gefunden.length) zeilen.push(ueberschrift("Lebensmittel"), ...gefunden.map(x => trefferZeile(x.name, jeText(x.je), () => mengeOeffnen({ name: x.name, je: x.je, ...(DAZU_NAMEN.has(x.name) && { hinweis: "Richtwert. Genauer wird es, wenn du den Strichcode auf deiner Packung einmal scannst." }) }))));
+      if (gefunden.length) zeilen.push(...(zeilen.length && !eigene.length ? [] : [ueberschrift("Lebensmittel")]), ...gefunden.map(x => trefferZeile(x.name, jeText(x.je, istGetraenk(x.name) ? "ml" : "g"), () => mengeOeffnen({ name: x.name, je: x.je, ...(DAZU_NAMEN.has(x.name) && { hinweis: "Richtwert. Genauer wird es, wenn du den Strichcode auf deiner Packung einmal scannst." }) }))));
       else if (!eigene.length) zeilen.push(ueberschrift("Nichts gefunden. Such unten online nach Marken oder trag es selbst ein."));
     } else if (!zeilen.length) zeilen.push(ueberschrift("Such ein Lebensmittel oder scann den Strichcode."));
     el("essenTreffer").replaceChildren(...zeilen);
     el("onlineSuchen").hidden = text.length < 3;
   }
   el("essenText").addEventListener("input", trefferAnzeigen);
-  el("essenSuche").addEventListener("submit", e => { e.preventDefault(); el("essenText").blur(); });
+  el("essenSuche").addEventListener("submit", e => { e.preventDefault(); el("essenText").blur(); if (!el("onlineSuchen").hidden && !el("onlineSuchen").disabled) el("onlineSuchen").click(); });
 
   // --- Open Food Facts ---
   const OFF_FELDER = "code,product_name,product_name_de,brands,nutriments,serving_quantity,ingredients_tags,categories_tags";
@@ -3150,15 +3178,20 @@
   }
 
   el("onlineSuchen").addEventListener("click", async () => {
+    trefferAnzeigen();
     const text = el("essenText").value.trim(), lauf = ++onlineLauf;
     el("onlineSuchen").disabled = true;
     el("essenMeldung").textContent = "Suche läuft …";
     try {
-      const a = await offLaden(`/cgi/search.pl?search_terms=${encodeURIComponent(text)}&search_simple=1&action=process&json=1&page_size=20&tagtype_0=countries&tag_contains_0=contains&tag_0=germany&fields=${OFF_FELDER}`);
+      const suche = t => offLaden(`/cgi/search.pl?search_terms=${encodeURIComponent(t)}&search_simple=1&action=process&json=1&page_size=20&tagtype_0=countries&tag_contains_0=contains&tag_0=germany&fields=${OFF_FELDER}`);
+      let a = await suche(text);
+      // Nichts dabei? Dann einmal mit Grundformen: "fettarme" wird "fettarm"
+      const grund = text.split(/\s+/).map(w => w.length > 5 ? w.replace(/e[nrs]?$/, "") : w).join(" ");
+      if (lauf === onlineLauf && grund !== text && !((a && a.products) || []).length) a = await suche(grund);
       if (lauf !== onlineLauf) return;
       const liste = ((a && a.products) || []).map(p => ({ ...offProdukt(p), ean: pruefzifferOk(String(p.code)) ? String(p.code) : undefined })).filter(p => p.name && p.je.kcal !== null);
       el("essenMeldung").textContent = liste.length ? "" : "Online nichts gefunden.";
-      if (liste.length) el("essenTreffer").replaceChildren(ueberschrift("Marken (Open Food Facts)"), ...liste.map(p => trefferZeile(p.name, `${zahl(p.je.kcal)} kcal pro 100 g`, () => mengeOeffnen({ ...p, hinweis: "Von Freiwilligen eingetragen. Vergleich die Werte einmal kurz mit der Packung." }))));
+      if (liste.length) el("essenTreffer").prepend(ueberschrift("Marken (Open Food Facts)"), ...liste.map(p => trefferZeile(p.name, jeText(p.je, istGetraenk(p.name) ? "ml" : "g"), () => mengeOeffnen({ ...p, hinweis: "Von Freiwilligen eingetragen. Vergleich die Werte einmal kurz mit der Packung." }))));
     } catch {
       if (lauf === onlineLauf) el("essenMeldung").textContent = "Die Online-Suche ist gerade nicht erreichbar. Versuch es gleich noch mal.";
     } finally {
@@ -3176,7 +3209,7 @@
     scanStoppen();
     produktLaden(code);
   });
-  el("selbstEintragen").addEventListener("click", () => { el("essenDialog").close(); essenEingeben(essenMahlzeit, null, { name: el("essenText").value.trim() }); });
+  el("selbstEintragen").addEventListener("click", () => { mengeOeffnen({ name: el("essenText").value.trim(), je: { kcal: null, p: null, k: null, f: null }, selbst: true }); });
   el("essenZu").addEventListener("click", () => el("essenDialog").close());
   el("essenDialog").addEventListener("close", () => { onlineLauf++; scanStoppen(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden && kamera) scanStoppen(); });
@@ -3200,14 +3233,37 @@
   };
   // "stueck" merkt sich die Portion: { n: 2, name: "Ei Größe M" }. Gerechnet wird immer mit den Gramm.
   const stueckText = s => `${s.n === .5 ? "½" : zahl(s.n, 1)} × ${s.name}`;
-  const mengeText = e => e.menge ? e.stueck ? `${stueckText(e.stueck)} (${zahl(e.menge, 1)} g)` : `${zahl(e.menge, 1)} g` : "";
+  const einheit = e => e.ml ? "ml" : "g";
+  const mengeText = e => e.menge ? e.stueck ? `${stueckText(e.stueck)} (${zahl(e.menge, 1)} ${einheit(e)})` : `${zahl(e.menge, 1)} ${einheit(e)}` : "";
+  // Getränke starten mit ml, umschalten geht immer
+  const GETRAENK = /(^|[ -])((voll|butter|mager)?milch|haferdrink|sojadrink|mandeldrink|\S*saft|\S*nektar|\S*schorle|cola|limonade|energydrink|wasser|mineralwasser|eistee|bier)([ ,(]|$)/;
+  const istGetraenk = name => { const n = falten(name || ""); return /\(getrank\)/.test(n) || !/dicksaft|konzentrat/.test(n) && GETRAENK.test(n.replace(/[,(]| (mit|aus|in|im) /, "|").replace(/\|.*/, "")); };
+  function einheitSetzen(ml) {
+    mengeDaten.ml = ml;
+    const e = ml ? "ml" : "g";
+    el("einheitG").setAttribute("aria-pressed", !ml);
+    el("einheitMl").setAttribute("aria-pressed", ml);
+    el("jeTitel").textContent = el("je100").textContent = `Werte pro 100 ${e}`;
+    portionZeigen();
+  }
+  el("einheitG").addEventListener("click", () => einheitSetzen(false));
+  el("einheitMl").addEventListener("click", () => einheitSetzen(true));
+  // Selbst eintragen: Werte pro 100 oder für alles zusammen, z. B. im Restaurant
+  function jeWahlSetzen(ganz) {
+    mengeDaten.ganz = ganz;
+    el("mengeGramm").placeholder = ganz ? "freiwillig" : "";
+    el("je100").setAttribute("aria-pressed", !ganz);
+    el("jeGanz").setAttribute("aria-pressed", ganz);
+    mengeRechnen();
+  }
+  el("je100").addEventListener("click", () => jeWahlSetzen(false));
+  el("jeGanz").addEventListener("click", () => jeWahlSetzen(true));
   let portion = null; // gerade gewählt: { arten, art, n } und n = 0, wenn du selbst Gramm eintippst
 
   function portionZeigen() {
     el("portionen").hidden = !portion;
-    el("mengeKnoepfe").hidden = !!portion;
     if (!portion) return;
-    const { arten, art, n } = portion, [name, g] = arten[art];
+    const e = einheit(mengeDaten || {}), { arten, art, n } = portion, [name, g] = arten[art];
     el("portionArten").hidden = arten.length < 2;
     el("portionArten").replaceChildren(...arten.map(([titel], i) => {
       const k = document.createElement("button");
@@ -3216,8 +3272,8 @@
       return k;
     }));
     el("portionText").textContent = n ? stueckText({ n, name }) : "Eigene Menge";
-    el("portionGewicht").textContent = n ? `${n === 1 ? "etwa" : `${zahl(g)} g pro Stück, zusammen`} ${zahl(g * n, 1)} g` : "in Gramm eingetippt";
-    if (n && n !== 1 && ["EL", "TL", "Scheibe", "Glas"].includes(name)) el("portionGewicht").textContent = `je ${zahl(g)} g, zusammen ${zahl(g * n, 1)} g`;
+    el("portionGewicht").textContent = n ? `${n === 1 ? "etwa" : `${zahl(g)} ${e} pro Stück, zusammen`} ${zahl(g * n, 1)} ${e}` : `in ${e} eingetippt`;
+    if (n && n !== 1 && ["EL", "TL", "Scheibe", "Glas"].includes(name)) el("portionGewicht").textContent = `je ${zahl(g)} ${e}, zusammen ${zahl(g * n, 1)} ${e}`;
     el("portionWeniger").disabled = !n || n <= .5;
   }
   function portionSetzen(art, n) {
@@ -3246,33 +3302,32 @@
     el("jeWerte").open = !d.name || JE.some(k => d.je[k] === null || d.je[k] === undefined);
     el("mengeFehler").textContent = "";
     el("mengeLoeschen").hidden = !d.alt;
-    el("mengeKnoepfe").replaceChildren(...[...new Set([d.portion, 50, 100, 150, 200, 250].filter(Boolean))].slice(0, 5).map(g => {
-      const k = document.createElement("button");
-      k.type = "button"; k.textContent = `${zahl(g, 1)} g`;
-      k.onclick = () => { el("mengeGramm").value = alsFeld(g); mengeRechnen(); };
-      return k;
-    }));
     // Gibt es für das Lebensmittel eine Portion? Dann ist eine schon ausgewählt.
     const arten = PORTIONEN[d.name], alteArt = arten && d.stueck ? arten.findIndex(a => a[0] === d.stueck.name) : -1;
     portion = !arten ? null : { arten, art: Math.max(alteArt, arten.findIndex(a => a[0] === "Banane"), 0), n: 0 };
     if (alteArt >= 0) portion.art = alteArt;
     if (alteArt >= 0 && Math.abs(arten[alteArt][1] * d.stueck.n - d.menge) < .06) portion.n = d.stueck.n;
     if (arten && d.menge === undefined) portionSetzen(portion.art, 1);
-    portionZeigen();
-    mengeRechnen();
+    el("mengeForm").classList.toggle("selbst", !!d.selbst);
+    el("jeWahl").hidden = !d.selbst;
+    if (d.selbst) el("mengeHinweis").after(el("mengeNameZeile")); else el("jeTitel").after(el("mengeNameZeile"));
+    if (d.selbst) { el("mengeTitel").textContent = "Selbst eintragen"; el("mengeGramm").value = ""; }
+    einheitSetzen(d.ml ?? istGetraenk(d.name));
+    jeWahlSetzen(false);
     el("mengeDialog").showModal();
-    if (portion) el("mengeDialog").focus(); else el("mengeGramm").select();
+    if (d.selbst) (d.name ? el("mengeGramm") : el("mengeName")).focus(); else if (portion) el("mengeDialog").focus(); else el("mengeGramm").select();
   }
   function mengeWerte() {
-    const menge = zahlLesen(el("mengeGramm").value, 5000), je = Object.fromEntries(JE.map(k => [k, zahlLesen(el("je-" + k).value || "0", 1000)]));
+    const menge = zahlLesen(el("mengeGramm").value, 5000), je = Object.fromEntries(JE.map(k => [k, zahlLesen(el("je-" + k).value || "0", 10000)]));
     if (el("je-kcal").value.trim() === "") je.kcal = null;
     for (const k of [...MEHR, "i"]) if (el("je-" + k).value.trim() !== "") je[k] = zahlLesen(el("je-" + k).value, 1000);
+    if (mengeDaten.ganz && menge) for (const k of Object.keys(je)) if (je[k] !== null) je[k] = Math.round(je[k] * 1e5 / menge) / 1000;
     return { menge, je };
   }
   // Anzeige und Speichern runden gleich: kcal ganz, der Rest auf 0,1 g
   const rund = (x, n) => Math.round(x * n + 1e-6) / n;
   function mengeRechnen() {
-    const { menge, je } = mengeWerte(), r = k => menge === null || je[k] === null ? "–" : zahl(rund(je[k] * menge / 100, k === "kcal" ? 1 : 10), 1);
+    const { menge: getippt, je } = mengeWerte(), menge = mengeDaten.ganz && !el("mengeGramm").value.trim() ? 100 : getippt, r = k => menge === null || je[k] === null ? "–" : zahl(rund(je[k] * menge / 100, k === "kcal" ? 1 : 10), 1);
     el("mengeKcal").textContent = `${r("kcal")} kcal`;
     const { i: _, ...ohne } = je, auto = Object.values(ohne).includes(null) ? null : industriezucker(el("mengeName").value.trim(), ohne);
     el("je-i").placeholder = auto === null ? "freiwillig" : `automatisch ${zahl(auto, 1)}`;
@@ -3284,14 +3339,21 @@
   el("mengeForm").addEventListener("submit", e => {
     e.preventDefault();
     const { menge, je } = mengeWerte(), name = el("mengeName").value.trim(), fehler = t => { el("mengeFehler").textContent = t; };
-    if (menge === null || menge <= 0 || menge > 5000) return fehler("Bitte eine Menge von 1 bis 5.000 g eingeben.");
+    if (mengeDaten.ganz && !el("mengeGramm").value.trim()) {
+      const w = { kcal: je.kcal, p: je.p, k: je.k, f: je.f, ...(je.i !== undefined && { i: je.i }) };
+      if (!name) return fehler("Bitte einen Namen eingeben.");
+      if (Object.values(w).includes(null) || w.kcal > 10000 || [w.p, w.k, w.f, w.i || 0].some(x => x > 1000)) return fehler("Bitte die Werte prüfen: höchstens 10.000 kcal und 1.000 g je Nährstoff.");
+      if (!tagSichern(mengeDaten.datum, { essen: [...tagDaten(mengeDaten.datum).essen, { mahlzeit: mengeDaten.mahlzeit, name, ...w }] })) return fehler("Speichern hat nicht geklappt.");
+      return mengeFertig();
+    }
+    if (menge === null || menge <= 0 || menge > 5000) return fehler(`Bitte eine Menge von 1 bis 5.000 ${einheit(mengeDaten)} eingeben.`);
     if (!name) { el("jeWerte").open = true; return fehler("Bitte einen Namen eingeben."); }
     if (Object.values(je).includes(null) || je.kcal > 900 || ["p", "k", "f", ...MEHR, "i"].some(k => je[k] > 100)) { el("jeWerte").open = true; return fehler("Bitte die Werte pro 100 g prüfen: höchstens 900 kcal und 100 g je Nährstoff."); }
     const d = mengeDaten;
-    const neu = { mahlzeit: d.mahlzeit, name, menge, je, ...(portion && portion.n && { stueck: { n: portion.n, name: portion.arten[portion.art][0] } }), kcal: rund(je.kcal * menge / 100, 1), p: rund(je.p * menge / 100, 10), k: rund(je.k * menge / 100, 10), f: rund(je.f * menge / 100, 10) };
+    const neu = { mahlzeit: d.mahlzeit, name, menge, je, ...(d.ml && { ml: true }), ...(portion && portion.n && { stueck: { n: portion.n, name: portion.arten[portion.art][0] } }), kcal: rund(je.kcal * menge / 100, 1), p: rund(je.p * menge / 100, 10), k: rund(je.k * menge / 100, 10), f: rund(je.f * menge / 100, 10) };
     const liste = tagDaten(d.datum).essen;
     if (!tagSichern(d.datum, { essen: d.alt ? liste.map(x => x === d.alt ? neu : x) : [...liste, neu] })) return fehler("Speichern hat nicht geklappt.");
-    if (d.ean) produktMerken(d.ean, { name, je, portion: menge, ...(d.voll && { voll: true }), ...(d.zucker && { zucker: true }) });
+    if (d.ean) produktMerken(d.ean, { name, je, portion: menge, ml: !!d.ml, ...(d.voll && { voll: true }), ...(d.zucker && { zucker: true }) });
     mengeFertig();
   });
   function mengeFertig() {
@@ -3355,7 +3417,7 @@
       plus.onclick = () => essenSuchen(name);
       kopf.append(titel, info, plus);
       liste.append(...essen.map(e => aktionsZeile(`${e.name}${e.menge ? `, ${mengeText(e)}` : ""}: ${zahl(e.kcal)} kcal`, e.name, () => {
-        if (e.je) { essenMahlzeit = name; essenDatum = gewaehlterTag; mengeOeffnen({ name: e.name, je: e.je, menge: e.menge, stueck: e.stueck, alt: e }); }
+        if (e.je) { essenMahlzeit = name; essenDatum = gewaehlterTag; mengeOeffnen({ name: e.name, je: e.je, menge: e.menge, ml: !!e.ml, stueck: e.stueck, alt: e }); }
         else essenEingeben(name, e);
       })));
       karte.append(kopf, liste, nochmal);
