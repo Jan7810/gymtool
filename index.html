@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gym-Log">
-<meta name="theme-color" content="#0d0e10">
+<meta name="theme-color" content="#0b0b0b">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <!-- Symbol für den Home-Bildschirm: das Bild app-symbol.png liegt neben dieser Datei -->
 <link rel="apple-touch-icon" href="app-symbol.png">
@@ -14,9 +14,10 @@
 
 <script>
   // Designs zur Auswahl: Kennung, Name, Farbe der Browserleiste und Farben für das kleine Muster in den Einstellungen
-  // (Grund, Karte, Knopf, Schrift). "" ist das Standard-Design.
+  // (Grund, Karte, Knopf, Schrift). Das erste ist der Standard, "" ist das frühere Standard-Design.
   const DESIGNS = [
-    ["", "Standard", "#0d0e10", ["linear-gradient(160deg, #1d5a46, #0d0e10 60%)", "#26282c", "#5fd3a5", "#f4f5f6"]],
+    ["minimal", "Standard", "#0b0b0b", ["#0b0b0b", "#1a1a1a", "#c4ff55", "#ffffff"]],
+    ["", "Klassisch", "#0d0e10", ["linear-gradient(160deg, #1d5a46, #0d0e10 60%)", "#26282c", "#5fd3a5", "#f4f5f6"]],
     ["graphit", "Graphit", "#111213", ["#111213", "#1d1e20", "#e3e5e8", "#f1f2f3"]],
     ["tiefblau", "Tiefblau", "#0d1117", ["#0d1117", "#151b24", "#86aee6", "#eef2f7"]],
     ["salbei", "Salbei", "#121512", ["#121512", "#1d211d", "#a9c0a4", "#eef1ec"]],
@@ -32,7 +33,10 @@
     document.querySelector('meta[name="theme-color"]').content = d[2];
   }
   // Schon hier oben, damit beim Öffnen nicht kurz das falsche Design aufblitzt
-  try { designAnwenden(localStorage.getItem(DESIGN_SCHLUESSEL) || ""); } catch { /* dann eben Standard */ }
+  // Noch nichts ausgesucht (null) heißt Standard. "" hat jemand selbst gewählt und behält das klassische Design.
+  let gewaehltesDesign = null;
+  try { gewaehltesDesign = localStorage.getItem(DESIGN_SCHLUESSEL); } catch { /* dann eben Standard */ }
+  designAnwenden(gewaehltesDesign ?? DESIGNS[0][0]);
 </script>
 
 <!-- ========== TEIL 1: AUSSEHEN (CSS) ========== -->
@@ -520,7 +524,7 @@
   #designMeldung:empty { display: none; }
 
   /* ========== DESIGNS ==========
-     Standard ist das Aussehen oben. Die anderen ändern nur Farben und Formen, die Schrift bleibt überall gleich. */
+     Klassisch ist das Aussehen oben. Die anderen ändern nur Farben und Formen, die Schrift bleibt überall gleich. */
   :where([data-design]) .balken { background:var(--spur) }
   :where([data-design]) .ring path:first-child { stroke:var(--spur) }
   :where([data-design]) #figur .geraet { stroke:var(--geraet) }
@@ -607,6 +611,192 @@
   /* Das iPhone zoomt beim Antippen in Felder mit einer Schrift unter 16 Pixeln, deshalb nie kleiner */
   input, select, textarea { font-size: max(16px, 1em); }
   .zeile input { font-size: 22px; }
+
+  /* ----- Standard (minimal): reduziert, eine Akzentfarbe, viel Ruhe ----- */
+  :root[data-design="minimal"] { --hintergrund:#0b0b0b; --karte:#1a1a1a; --karte-oben:#1a1a1a; --feld:#141414; --text:#fff; --leise:#929292; --linie:#292929; --spur:#292929; --geraet:#4a4a4a; --knopf:#141414; --nav:#0b0b0b; --navan:transparent; --figur:#8a8a8a; --wasser:#c4ff55; --essen:#929292; --warnung:#ff7d70 }
+  [data-design="minimal"] body, [data-design="minimal"] body[data-ansicht] { --akzent:#c4ff55; --auf-akzent:#0b0b0b; --muskel:#c4ff55; --schein:transparent }
+  [data-design="minimal"] body { background:#0b0b0b; padding-left:20px; padding-right:20px; padding-bottom:calc(112px + env(safe-area-inset-bottom)); line-height:1.5; -webkit-font-smoothing:antialiased }
+  /* Schrift */
+  [data-design="minimal"] #kopf { margin-bottom:28px }
+  [data-design="minimal"] h1, [data-design="minimal"] h1.ansage { font-weight:600; letter-spacing:-.025em; text-transform:none; line-height:1.15 }
+  [data-design="minimal"] h1 { font-size:32px }
+  [data-design="minimal"] h1.ansage { font-size:min(28px, 7vw) }
+  [data-design="minimal"] h2, [data-design="minimal"] h3, [data-design="minimal"] summary, [data-design="minimal"] legend { font-weight:600; letter-spacing:-.01em }
+  [data-design="minimal"] main > h2 { margin:36px 0 14px; color:var(--text); font-size:20px }
+  [data-design="minimal"] .karte h2 { font-size:19px }
+  [data-design="minimal"] .feldname, [data-design="minimal"] label { font-size:14px }
+  [data-design="minimal"] .haken { font-size:16px }
+  [data-design="minimal"] small, [data-design="minimal"] #statistik small, [data-design="minimal"] .paar small, [data-design="minimal"] .karte small { font-size:13px }
+  [data-design="minimal"] button { font-weight:600; letter-spacing:-.005em }
+  /* Flächen */
+  [data-design="minimal"] form, [data-design="minimal"] details, [data-design="minimal"] .karte, [data-design="minimal"] dialog, [data-design="minimal"] .chips button, [data-design="minimal"] #heuteKarte, [data-design="minimal"] #heuteKarte.ruhe { background:#1a1a1a; border:1px solid #292929; border-radius:16px; box-shadow:none }
+  [data-design="minimal"] form form, [data-design="minimal"] dialog form, [data-design="minimal"] details form { background:none; border:0; border-radius:0 }
+  [data-design="minimal"] .karte { padding:20px }
+  [data-design="minimal"] details { padding:0 20px }
+  [data-design="minimal"] summary { min-height:56px; padding:16px 0 }
+  [data-design="minimal"] details .anleitung, [data-design="minimal"] .karte details { background:none; border:0; border-top:1px solid #292929; border-radius:0; padding:0 }
+  [data-design="minimal"] dialog::backdrop { background:rgb(0 0 0 / .7) }
+  [data-design="minimal"] dialog { background:#141414 }
+  [data-design="minimal"] .dialogkopf { padding:20px 20px 12px; background:#141414 }
+  [data-design="minimal"] dialog form, [data-design="minimal"] .infotext { padding-left:20px; padding-right:20px }
+  [data-design="minimal"] #wdhDialog > p, [data-design="minimal"] #wdhDialog > ul { margin-left:20px; margin-right:20px }
+  /* Knöpfe */
+  [data-design="minimal"] button { border-radius:14px; transition:background-color .18s ease, color .18s ease, border-color .18s ease, opacity .18s ease }
+  [data-design="minimal"] button:active:not(:disabled) { opacity:.65 }
+  [data-design="minimal"] .zweit, [data-design="minimal"] .dateiknopf { background:none; color:var(--text); font-weight:500 }
+  [data-design="minimal"] .dateiknopf { font-size:16px; border:1px solid #292929; border-radius:14px }
+  [data-design="minimal"] #einstellungen .karte > button:not(.zweit) { background:none; border:1px solid #3a3a3a; color:var(--text); font-weight:500 }
+  [data-design="minimal"] .rund, [data-design="minimal"] #zahnrad, [data-design="minimal"] #zurueck { width:44px; height:44px; min-height:44px; background:none; border:1px solid #292929; border-radius:50%; color:var(--text); font-size:22px; font-weight:300 }
+  [data-design="minimal"] #zahnrad, [data-design="minimal"] #zurueck { border-color:transparent }
+  [data-design="minimal"] #zurueck { margin-left:-12px }
+  [data-design="minimal"] #zahnrad { margin-right:-10px }
+  [data-design="minimal"] svg.symbol { width:24px; height:24px; stroke-width:1.5 }
+  [data-design="minimal"] .marke { background:var(--akzent); color:var(--auf-akzent); font-weight:600 }
+  [data-design="minimal"] #zahnrad .marke { top:0; right:0; min-width:18px; height:18px; font-size:11px; line-height:18px; box-shadow:0 0 0 3px #0b0b0b }
+  /* Felder */
+  [data-design="minimal"] input, [data-design="minimal"] select { background-color:#141414; border-color:#292929; border-radius:12px }
+  [data-design="minimal"] dialog input, [data-design="minimal"] dialog select { background-color:#1a1a1a }
+  [data-design="minimal"] input:focus, [data-design="minimal"] select:focus { outline:none; border-color:#6a6a6a }
+  [data-design="minimal"] ::placeholder { color:#6a6a6a }
+  [data-design="minimal"] :focus-visible { outline-width:2px }
+  [data-design="minimal"] .haken input { accent-color:var(--akzent) }
+  /* Leiste unten */
+  [data-design="minimal"] nav { inset:auto 0 0; width:100%; max-width:none; padding:8px max(12px, calc(50% - 220px)) calc(8px + env(safe-area-inset-bottom)); border:0; border-top:1px solid #1f1f1f; border-radius:0; background:#0b0b0b; box-shadow:none }
+  [data-design="minimal"] nav button { gap:4px; padding:6px 2px; color:#929292; font-size:11px; font-weight:500; letter-spacing:0; border-radius:12px }
+  [data-design="minimal"] nav [aria-current] { background:none; color:#fff; border-radius:12px }
+  [data-design="minimal"] nav [aria-current] svg { color:var(--akzent) }
+  /* Home */
+  [data-design="minimal"] .chips { gap:12px }
+  [data-design="minimal"] .chips button { display:grid; align-content:space-between; justify-items:start; gap:22px; min-height:128px; padding:18px; border-radius:16px }
+  [data-design="minimal"] .chips svg { width:22px; height:22px; color:#929292 !important }
+  [data-design="minimal"] .chips b { font-size:24px; font-weight:600; letter-spacing:-.025em; line-height:1.2; font-variant-numeric:tabular-nums }
+  [data-design="minimal"] .chips small { margin-bottom:2px }
+  [data-design="minimal"] #heuteKarte { padding:22px 20px 20px }
+  [data-design="minimal"] #heuteKarte h3 { font-size:22px; letter-spacing:-.02em }
+  [data-design="minimal"] #heuteKarte p { margin:6px 0 24px }
+  [data-design="minimal"] #heuteKarte.ruhe button { border-color:#3a3a3a; font-weight:500 }
+  /* Woche */
+  [data-design="minimal"] .tage b { border-radius:50%; font-weight:500; font-size:16px }
+  [data-design="minimal"] .tage small { font-size:12px }
+  [data-design="minimal"] .wochenkopf button { font-weight:300 }
+  [data-design="minimal"] .tage .plan b { box-shadow:inset 0 0 0 1px #5a5a5a }
+  [data-design="minimal"] .tage .verpasst b { box-shadow:inset 0 0 0 1px #292929; color:#929292 }
+  [data-design="minimal"] .tage .erledigt b { background:rgb(196 255 85 / .13); color:var(--akzent); font-weight:600; box-shadow:none }
+  [data-design="minimal"] .tage [aria-current] b { background:#fff; color:#0b0b0b; font-weight:600 }
+  [data-design="minimal"] .tage [aria-current].plan b { box-shadow:none }
+  [data-design="minimal"] .tage .erledigt[aria-current] b { background:var(--akzent); color:var(--auf-akzent); box-shadow:none }
+  [data-design="minimal"] .tage .hat::after { width:4px; height:4px }
+  [data-design="minimal"] #tagesplan { padding:16px 20px }
+  [data-design="minimal"] #tagesplan b { font-size:17px; font-weight:600 }
+  [data-design="minimal"] .wochentage button { border-radius:12px; font-size:15px; font-weight:500 }
+  [data-design="minimal"] .wochentage [aria-pressed="true"] { border-color:var(--akzent); background:none; color:var(--akzent) }
+  [data-design="minimal"] #startKarte small, [data-design="minimal"] legend, [data-design="minimal"] #uebungsListe .bereich { color:var(--leise); font-weight:500 }
+  /* Training */
+  [data-design="minimal"] #planKnopf { background:none; border-color:#292929; border-radius:14px; font-weight:500 }
+  [data-design="minimal"] #trainingStand { font-size:15px }
+  [data-design="minimal"] #uebungWahl { font-weight:600; letter-spacing:-.02em }
+  [data-design="minimal"] #uebungKarte p { font-size:15px }
+  [data-design="minimal"] #tauschKnopf { min-height:40px; border-color:transparent; background:none; color:#929292; font-size:14px; font-weight:500 }
+  [data-design="minimal"] #figur .griff, [data-design="minimal"] #figur .gewicht, [data-design="minimal"] #figur .scheibe { stroke:#fff }
+  [data-design="minimal"] #figur .gewichtpunkt { fill:#fff }
+  [data-design="minimal"] #punkte { gap:6px }
+  [data-design="minimal"] #punkte i { width:6px; height:6px; background:#3a3a3a }
+  [data-design="minimal"] #punkte .fertig { background:#929292; box-shadow:none }
+  [data-design="minimal"] #punkte .jetzt { width:18px; background:var(--akzent) }
+  [data-design="minimal"] #satzListe b { font-weight:500; font-variant-numeric:tabular-nums }
+  [data-design="minimal"] #trainingInhalt #satzListe { padding:6px 20px }
+  [data-design="minimal"] #satzListe li { min-height:52px }
+  [data-design="minimal"] #eintragen { bottom:calc(84px + env(safe-area-inset-bottom)); min-height:56px; font-size:17px; border-radius:16px; box-shadow:0 0 0 8px #0b0b0b }
+  [data-design="minimal"] #eintragen.extra { background:#1a1a1a; box-shadow:0 0 0 8px #0b0b0b, inset 0 0 0 1px #3a3a3a }
+  [data-design="minimal"] #trainingInhalt summary { font-size:16px }
+  [data-design="minimal"] #trainingInhalt summary b, [data-design="minimal"] #kraftKarte summary b { color:var(--leise); font-weight:500 }
+  [data-design="minimal"] #trainingInhalt summary::before { border-width:1.5px 1.5px 0 0 }
+  [data-design="minimal"] #meldung { color:var(--text) }
+  /* Fenster von unten */
+  [data-design="minimal"] .blatt { border-radius:18px 18px 0 0 }
+  [data-design="minimal"] .blattkopf::before { width:36px; height:4px; margin-left:-18px; background:#3a3a3a }
+  [data-design="minimal"] .blattkopf h2 { font-weight:600; letter-spacing:-.02em }
+  [data-design="minimal"] .blattkopf p { font-size:15px }
+  [data-design="minimal"] .stufe { margin-bottom:22px }
+  [data-design="minimal"] .stufe button { width:56px; height:56px; background:none; border:1px solid #292929; border-radius:50%; color:var(--text); font-size:26px; font-weight:300 }
+  [data-design="minimal"] .stufe input, [data-design="minimal"] .stufe .gross input { height:68px; border:0; border-radius:0; background:none; font-size:56px; font-weight:600; letter-spacing:-.035em }
+  [data-design="minimal"] .stufe .gross input { border-bottom:1px solid #3a3a3a }
+  [data-design="minimal"] .stufe .gross input:focus { border-bottom:1px solid var(--akzent) }
+  [data-design="minimal"] .stufe i { color:var(--leise); font-size:18px }
+  [data-design="minimal"] .chip { background:none; border-color:#292929; border-radius:14px; font-size:15px }
+  [data-design="minimal"] .blatt [type="submit"], [data-design="minimal"] #wahlFertig { min-height:56px; border-radius:16px; font-size:17px }
+  [data-design="minimal"] #tauschSpaeter { border-color:#3a3a3a; font-weight:500 }
+  [data-design="minimal"] #tauschZurueck { color:var(--text); text-decoration:underline; text-underline-offset:3px }
+  /* Ernährung */
+  [data-design="minimal"] .uebersicht b { font-size:20px; font-weight:600; letter-spacing:-.02em }
+  [data-design="minimal"] .uebersicht span, [data-design="minimal"] .makros span { font-size:13px }
+  [data-design="minimal"] .ring svg { stroke-width:5 }
+  [data-design="minimal"] .ring b { font-size:34px; line-height:1.15 }
+  [data-design="minimal"] .makros { margin-top:20px; font-weight:500 }
+  [data-design="minimal"] .balken { height:3px; margin:10px 0 }
+  [data-design="minimal"] .makros .balken i, [data-design="minimal"] #mehrWerte .balken i { background:#d6d6d6 }
+  [data-design="minimal"] #mehrWerte .zuviel i { background:var(--warnung) }
+  [data-design="minimal"] .mahlzeitkopf h3 svg { color:var(--leise) }
+  [data-design="minimal"] .mahlzeitkopf h3 { font-size:17px }
+  [data-design="minimal"] .wasserzeile b { font-size:36px; font-weight:600; letter-spacing:-.03em }
+  [data-design="minimal"] #infoAuf { background:none; border:1px solid #3a3a3a; color:var(--leise); font:500 15px/1 system-ui, sans-serif }
+  [data-design="minimal"] #gewichtKarte b, [data-design="minimal"] #mehrWerte b { font-size:24px; font-weight:600; letter-spacing:-.02em }
+  [data-design="minimal"] #mehrWerte .karte { padding:18px }
+  [data-design="minimal"] #mengeErgebnis b { font-size:36px; font-weight:600; letter-spacing:-.03em }
+  [data-design="minimal"] .treffer b { font-weight:500 }
+  [data-design="minimal"] #portionArten button, [data-design="minimal"] .wahl button { border-radius:12px; font-weight:500 }
+  [data-design="minimal"] #portionArten [aria-pressed="true"], [data-design="minimal"] .wahl [aria-pressed="true"] { background:#292929; border-color:#5a5a5a; color:#fff }
+  [data-design="minimal"] #scanRahmen i { border-width:1.5px }
+  /* Statistik */
+  [data-design="minimal"] .reiter { padding:3px; background:#141414; border-color:#292929; border-radius:14px }
+  [data-design="minimal"] .reiter button { border-radius:11px; font-weight:500 }
+  [data-design="minimal"] .reiter [aria-pressed="true"] { background:#292929; color:#fff }
+  [data-design="minimal"] #statistik .gross { margin:24px 0 20px }
+  [data-design="minimal"] .gross b { font-size:40px; font-weight:600; letter-spacing:-.035em; line-height:1.1 }
+  [data-design="minimal"] .gross small { margin-top:6px }
+  [data-design="minimal"] #statWoche h2 { font-size:18px }
+  [data-design="minimal"] .kacheln { gap:0 20px; margin-top:20px }
+  [data-design="minimal"] .kacheln div { padding:16px 0; background:none; border-top:1px solid #292929; border-radius:0 }
+  [data-design="minimal"] .kacheln b { font-size:26px; font-weight:600; letter-spacing:-.025em; line-height:1.25 }
+  [data-design="minimal"] #statistik table { font-size:15px }
+  [data-design="minimal"] #statistik th { font-size:13px }
+  [data-design="minimal"] #statistik th, [data-design="minimal"] #statistik td { padding-top:13px; padding-bottom:13px }
+  [data-design="minimal"] #statistik td button { margin:-13px 0 }
+  [data-design="minimal"] #statistik table tr:last-child td { border-bottom:0 }
+  [data-design="minimal"] #statistik .saetze table { background:#141414; border-radius:12px; font-size:14px }
+  [data-design="minimal"] #statistik .saetze th, [data-design="minimal"] #statistik .saetze td { padding-top:10px; padding-bottom:10px }
+  [data-design="minimal"] #statistik .saetze .summe td { border-top-color:#3a3a3a }
+  [data-design="minimal"] #statTabelle .auf td, [data-design="minimal"] #statTabelle .auf td button, [data-design="minimal"] #statistik .saetze .neu, [data-design="minimal"] #statistik .saetze .besser { font-weight:600 }
+  [data-design="minimal"] .kurve .raster { stroke:#242424 }
+  [data-design="minimal"] .kurve .flaeche { opacity:.06 }
+  [data-design="minimal"] .kurve polyline { stroke-width:2; stroke-linecap:round }
+  [data-design="minimal"] .kurve .wert { font-weight:600 }
+  [data-design="minimal"] #statBild .ziel { stroke:#929292; stroke-width:1; stroke-dasharray:3 4 }
+  [data-design="minimal"] .trendpfeil { background:none; border:1px solid #292929; stroke:var(--akzent); stroke-width:3.5 }
+  [data-design="minimal"] .trendkopf b { font-weight:600; letter-spacing:-.025em }
+  /* Einstellungen */
+  [data-design="minimal"] .muster { border-radius:14px; box-shadow:inset 0 0 0 1px #3a3a3a }
+  [data-design="minimal"] [aria-checked="true"] .muster { box-shadow:0 0 0 3px #1a1a1a, 0 0 0 4.5px var(--akzent) }
+  [data-design="minimal"] #planReihe button { background:none; border-radius:50% }
+  [data-design="minimal"] #folgeListe [aria-pressed="true"] { color:var(--akzent); border-color:#3a3a3a }
+  [data-design="minimal"] #backupDatum.faellig, [data-design="minimal"] #eintragFehler { color:var(--warnung) }
+  /* Feinschliff */
+  [data-design="minimal"] .zielkopf:has(#infoAuf:not([hidden])) + #zielFragen, [data-design="minimal"] #scanStart { background:none; border:1px solid #3a3a3a; color:var(--text); font-weight:500 }
+  [data-design="minimal"] #infoAuf { border-radius:50% }
+  [data-design="minimal"] #statBild .saeule { fill:#4a4a4a }
+  [data-design="minimal"] #statBild .heute { fill:var(--akzent); opacity:1 }
+  [data-design="minimal"] #einstellungen .karte > p, [data-design="minimal"] #einstellungen details > p { color:var(--leise); font-size:15px }
+  [data-design="minimal"] select { appearance:none; -webkit-appearance:none; padding-right:40px; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23929292' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 12px center; background-size:20px; text-overflow:ellipsis }
+  [data-design="minimal"] body[data-ansicht="training"] #kopf { margin-bottom:22px }
+  [data-design="minimal"] body[data-ansicht="einstellungen"] #kopf { gap:4px }
+  [data-design="minimal"] .treffer small, [data-design="minimal"] .tage small, [data-design="minimal"] .chips small, [data-design="minimal"] .mahlzeitkopf small { font-weight:400 }
+  [data-design="minimal"] .kacheln div:nth-last-child(-n+2) { padding-bottom:0 }
+  @media (prefers-reduced-motion: reduce) { [data-design="minimal"] button { transition:none } }
+  [data-design="minimal"] li button { font-weight:400 }
+  [data-design="minimal"] summary { display:flex; align-items:center; gap:10px; list-style:none }
+  [data-design="minimal"] summary::-webkit-details-marker { display:none }
+  [data-design="minimal"] #einstellungen summary::after, [data-design="minimal"] #mengeDialog summary::after { content:""; flex:none; width:7px; height:7px; margin:0 4px 0 auto; border:solid var(--leise); border-width:1.5px 1.5px 0 0; transform:rotate(45deg); transition:transform .18s ease }
+  [data-design="minimal"] #einstellungen details[open] > summary::after, [data-design="minimal"] #mengeDialog details[open] > summary::after { transform:rotate(135deg) }
 </style>
 </head>
 
